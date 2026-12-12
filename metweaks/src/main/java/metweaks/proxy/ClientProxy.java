@@ -28,6 +28,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.ClientCommandHandler;
 
 public class ClientProxy extends CommonProxy {
+	@Override
 	public void preInit(FMLPreInitializationEvent event) {
 		super.preInit(event);
 		
@@ -41,16 +42,17 @@ public class ClientProxy extends CommonProxy {
 			if(ASMConfig.guardsEquipRanged) {
 				new CustomRanged();
 			}
-			RequireLotr.preInit();
 		}
 		
 		
 		
-		if(ASMConfig.farView)
+		if(ASMConfig.farView) {
 			ClientCommandHandler.instance.registerCommand(new ClientCommandFarView());
+		}
 		
-		if(MeTweaksConfig.tosNotice >= 2)
+		if(MeTweaksConfig.tosNotice >= 2) {
 			ClientCommandHandler.instance.registerCommand(new ClientCommandTOSNotice());
+		}
 		
 		if(ASMConfig.debugModeCommand) {
 			ClientCommandHandler.instance.registerCommand(new ClientCommandDebug());
@@ -64,6 +66,7 @@ public class ClientProxy extends CommonProxy {
 		}
 	}
 	
+	@Override
 	public void init(FMLInitializationEvent event) {
 		super.init(event);
 		if(MeTweaks.lotr && MeTweaksConfig.fixSpawnerInvenstoryLag) {
@@ -85,20 +88,24 @@ public class ClientProxy extends CommonProxy {
 		}
 	}
 		
+	@Override
 	public void openConfigConfirmGUI(SyncedConfig config) {
 		GuiConfigConfirm.openConfigConfirmGUI(config);
 	}
 	
+	@Override
 	public void loadClientConfig() {
 		HealthBarConfig.loadConfig();
 		LOTRGuiElements.loadConfig();
 		GuiUnitCountsOverlay.loadConfig();
 	}
 	
+	@Override
 	public void openGuiHiredAdvSettings(HiredAdvInfoPacket packet, LOTREntityNPC npc) {
 		RequireLotr.openGuiHiredAdvSettings(packet, npc);
 	}
 	
+	@Override
 	public void openGuiGuardmodeHorn(ItemStack item) {
 		RequireLotr.openGuiGuardmodeHorn(item);
 	}

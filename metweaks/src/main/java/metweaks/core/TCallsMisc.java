@@ -1,6 +1,5 @@
 package metweaks.core;
 
-import static metweaks.core.ClassHandler.lastBackwards;
 import static metweaks.core.ClassTransformer.coreprefix;
 import static metweaks.core.ClassTransformer.log;
 import static metweaks.core.ClassTransformer.obf;
@@ -73,7 +72,6 @@ import metweaks.client.LOTRGuiElements;
 import metweaks.farview.CeleritasCallsOld;
 import metweaks.farview.FastCraftInfo;
 import metweaks.farview.METChunkProviderClient;
-import metweaks.features.LOTRDateCache;
 import net.minecraft.launchwrapper.Launch;
 
 public class TCallsMisc {
@@ -507,29 +505,31 @@ public class TCallsMisc {
     	String nameUse = obf ? "func_77648_a" : "onItemUse";
     	for(MethodNode method : classNode.methods) {
     		
-    		if(ASMConfig.draughtStackEffectsIncrease > 0)
-    		if(method.name.equals(name) && method.desc.equals("(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;")) {
-    			for(AbstractInsnNode node : method.instructions.toArray()) {
-    				if(node.getOpcode() == ASTORE && ((VarInsnNode) node).var == 4) { // effects
-    					InsnList list = new InsnList();
-    					list.add(new InsnNode(FCONST_1)); // 1F strength
-    					list.add(new VarInsnNode(ALOAD, 3)); // player
-    					list.add(new VarInsnNode(ALOAD, 4)); // effects
-    					list.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(Hooks.class), "getStackedEffects", "(FLnet/minecraft/entity/EntityLivingBase;Ljava/util/List;)Ljava/util/List;", false));
-    					list.add(new VarInsnNode(ASTORE, 4)); // effects
-    					method.instructions.insert(node, list);
-    					log.info(coreprefix+": Patched LOTRItemEntDraught.onEaten()");
-    					
-    				}
-    			}
-    		}
+    		if(ASMConfig.draughtStackEffectsIncrease > 0) {
+				if(method.name.equals(name) && method.desc.equals("(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;")) {
+					for(AbstractInsnNode node : method.instructions.toArray()) {
+						if(node.getOpcode() == ASTORE && ((VarInsnNode) node).var == 4) { // effects
+							InsnList list = new InsnList();
+							list.add(new InsnNode(FCONST_1)); // 1F strength
+							list.add(new VarInsnNode(ALOAD, 3)); // player
+							list.add(new VarInsnNode(ALOAD, 4)); // effects
+							list.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(Hooks.class), "getStackedEffects", "(FLnet/minecraft/entity/EntityLivingBase;Ljava/util/List;)Ljava/util/List;", false));
+							list.add(new VarInsnNode(ASTORE, 4)); // effects
+							method.instructions.insert(node, list);
+							log.info(coreprefix+": Patched LOTRItemEntDraught.onEaten()");
+							
+						}
+					}
+				}
+			}
     		
-    		if(ASMConfig.patchDraughtUse)
-    		if(method.name.equals(nameUse) && method.desc.equals("(Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;IIIIFFF)Z")) {
-    			if(replaceConsumeItem(method, 1, 2, -1, 	1, 9)) {
-    				log.info(coreprefix+": Patched LOTRItemEntDraught.onItemUse()");
-    			}
-    		}
+    		if(ASMConfig.patchDraughtUse) {
+				if(method.name.equals(nameUse) && method.desc.equals("(Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;IIIIFFF)Z")) {
+					if(replaceConsumeItem(method, 1, 2, -1, 	1, 9)) {
+						log.info(coreprefix+": Patched LOTRItemEntDraught.onItemUse()");
+					}
+				}
+			}
     		
     	}
     }
@@ -543,7 +543,9 @@ public class TCallsMisc {
 			if(node.getOpcode() == INVOKEVIRTUAL && ((MethodInsnNode) node).name.equals(searchName)) {
 				counter++;
 				
-				if(counter != occurrence) continue;
+				if(counter != occurrence) {
+					continue;
+				}
 				
 				InsnList list = new InsnList();
 				list.add(new VarInsnNode(ALOAD, varStack)); // itemstack
@@ -610,48 +612,27 @@ public class TCallsMisc {
         
     }
     
-    
-    
-    static void transformLOTRCustomWaypoint(ClassNode classNode) {
-    	for(MethodNode method : classNode.methods) {
-			if(method.name.equals("setSharingPlayerID") && method.desc.equals("(Ljava/util/UUID;)V")) {
-				for(AbstractInsnNode node : method.instructions.toArray()) {
-					// after if(MinecraftServer.getServer() != null)
-					if(node.getOpcode() == IFNULL && node.getPrevious().getOpcode() == INVOKESTATIC) {
-						JumpInsnNode jump = (JumpInsnNode) node;
-						InsnList list = new InsnList();
-						list.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(Hooks.class), "isServerRunning", "()Z", false));
-						list.add(new JumpInsnNode(IFEQ, jump.label));
-						method.instructions.insert(node, list);
-						log.info(coreprefix+": Patched LOTRCustomWaypoint.setSharingPlayerID()");
-						return;
-						
-					}
-				}
-				
-			}
-		}
-    }
-    
     static void transformLOTRPacketBiomeVariantsUnwatch$Handler(ClassNode classNode) {
-    	for(MethodNode method : classNode.methods) {
-			if(method.name.equals("onMessage") && method.desc.equals("(Llotr/common/network/LOTRPacketBiomeVariantsUnwatch;Lcpw/mods/fml/common/network/simpleimpl/MessageContext;)Lcpw/mods/fml/common/network/simpleimpl/IMessage;")) {
-				InsnList list = new InsnList();
-				LabelNode label = new LabelNode();
-				list.add(new FieldInsnNode(GETSTATIC, Type.getInternalName(METChunkProviderClient.class), "farViewEnabled", "Z"));
-				list.add(new JumpInsnNode(IFEQ, label));
-				list.add(new FieldInsnNode(GETSTATIC, Type.getInternalName(METChunkProviderClient.class), "cacheVariants", "Z"));
-				list.add(new JumpInsnNode(IFEQ, label));
-				list.add(new InsnNode(ACONST_NULL));
-				list.add(new InsnNode(ARETURN));
-				list.add(label);
-				method.instructions.insert(list);
-				log.info(coreprefix+": Patched LOTRPacketBiomeVariantsUnwatch$Handler.onMessage()");
-				return;
-			}
-    	}
-    	
-    	
+        for (MethodNode method : classNode.methods) {
+            if (method.name.equals("onMessage") && method.desc.equals(
+                    "(Llotr/common/network/LOTRPacketBiomeVariantsUnwatch;Lcpw/mods/fml/common/network/simpleimpl/MessageContext;)Lcpw/mods/fml/common/network/simpleimpl/IMessage;")) {
+                InsnList list = new InsnList();
+                LabelNode label = new LabelNode();
+                list.add(new FieldInsnNode(GETSTATIC,
+                        Type.getInternalName(METChunkProviderClient.class), "farViewEnabled", "Z"));
+                list.add(new JumpInsnNode(IFEQ, label));
+                list.add(new FieldInsnNode(GETSTATIC,
+                        Type.getInternalName(METChunkProviderClient.class), "cacheVariants", "Z"));
+                list.add(new JumpInsnNode(IFEQ, label));
+                list.add(new InsnNode(ACONST_NULL));
+                list.add(new InsnNode(ARETURN));
+                list.add(label);
+                list.add(new FrameNode(F_SAME, 0, null, 0, null));
+                method.instructions.insert(list);
+                log.info(coreprefix + ": Patched LOTRPacketBiomeVariantsUnwatch$Handler.onMessage()");
+                return;
+            }
+        }
     }
     
     static void transformFastCraftHelper(ClassNode classNode) {
@@ -662,7 +643,9 @@ public class TCallsMisc {
     		version = ASMConfig.forceFCV == 125 ? "1.25" : "1.23";
     	}
     	
-    	if(version == null) return;
+    	if(version == null) {
+			return;
+		}
     	
     	boolean version125 = false;
     	switch(version) {
@@ -862,24 +845,6 @@ public class TCallsMisc {
     
     static void transformLOTRMod(ClassNode classNode) {
     	for(MethodNode method : classNode.methods) {
-    		if(ASMConfig.lotrHolidays > 0 && method.desc.equals("()Z")) {
-    			String name = method.name;
-    			switch(name) {
-    				case "isNewYearsDay":
-    				case "isAprilFools":
-    				case "isHalloween":
-    				case "isChristmas":
-    					method.instructions.clear();
-    					method.localVariables.clear();
-    					method.visitCode();
-    					method.visitFieldInsn(GETSTATIC, Type.getInternalName(LOTRDateCache.class), name, "Z");
-    					method.visitInsn(IRETURN);
-    					method.visitEnd();
-    					log.info(coreprefix+": Patched LOTRMod."+name+"()");
-    					continue;
-    			}
-    		}
-    		
     		if(ASMConfig.fellowshipFFPatches) {
 	    		if(method.name.equals("canPlayerAttackEntity") && method.desc.equals("(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/entity/EntityLivingBase;Z)Z")) {
 	    			for(AbstractInsnNode node : method.instructions.toArray()) {
@@ -980,22 +945,6 @@ public class TCallsMisc {
     		
     		
     	}
-    	
-    }
-    
-    static void transformBannerBearer(ClassNode classNode) {
-    	for(MethodNode method : classNode.methods) {
-    		if(method.name.equals("<init>") && method.desc.equals("(Lnet/minecraft/world/World;)V")) {
-    			InsnList list = new InsnList();
-    			list.add(new VarInsnNode(ALOAD, 0)); // this
-    			list.add(new InsnNode(ICONST_1)); // true
-    			list.add(new FieldInsnNode(PUTFIELD, "lotr/common/entity/npc/LOTREntityNPC", "canBannerBearerSpawnRiding", "Z"));
-    			method.instructions.insertBefore(lastBackwards(method.instructions.getLast(), RETURN), list);
-    			log.info(coreprefix+": Patched "+classNode.name+".<init>()");
-    			return;
-    		}
-    	}
-    	
     	
     }
     
@@ -1233,7 +1182,9 @@ public class TCallsMisc {
     }
     
     static void transformCeleritasCalls(ClassNode classNode) {
-    	if(MeTweaks.celeritasVers != 3) return;
+    	if(MeTweaks.celeritasVers != 3) {
+			return;
+		}
     	
     	for(MethodNode method : classNode.methods) {
     		if(/*(method.name.equals("loadChunk") || method.name.equals("unloadChunk")) && */method.desc.equals("(Lnet/minecraft/world/World;II)V")) {
@@ -1247,41 +1198,6 @@ public class TCallsMisc {
     			}
     		}
     	}
-    }
-    
-    static void transformLOTRPlayerDetailsCache(ClassNode classNode) {
-    	for(MethodNode method : classNode.methods) {
-    		if(method.name.equals("getPlayerDetails") && method.desc.equals("(Ljava/util/UUID;)Llotr/common/playerdetails/PlayerDetails;")) {
-    			for(AbstractInsnNode node : method.instructions.toArray()) {
-    				if(node.getOpcode() == INVOKESPECIAL && ((MethodInsnNode) node).name.equals("fireRequest")) {
-    					method.instructions.remove(node.getPrevious());
-    					method.instructions.remove(node.getPrevious());
-    					method.instructions.remove(node);
-    					log.info(coreprefix+": Patched LOTRPlayerDetailsCache.getPlayerDetails() #1");
-    				}
-    				
-    				if(node.getOpcode() == ARETURN && node.getPrevious().getOpcode() == INVOKESTATIC) {
-    					InsnList list = new InsnList();
-    					int ldummy = method.maxLocals;
-    					method.maxLocals++;
-    					list.add(new VarInsnNode(ASTORE, ldummy)); // playerdetails dummy
-    					list.add(new VarInsnNode(ALOAD, 0));
-    					list.add(new FieldInsnNode(GETFIELD, "lotr/common/playerdetails/LOTRPlayerDetailsCache", "detailsForPlayer", "Ljava/util/Map;"));
-    					list.add(new VarInsnNode(ALOAD, 1)); // uuid
-    					list.add(new VarInsnNode(ALOAD, ldummy));
-    					list.add(new MethodInsnNode(INVOKEINTERFACE, "java/util/Map", "put", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", true));
-    					list.add(new InsnNode(POP));
-    					list.add(new VarInsnNode(ALOAD, ldummy));
-    					method.instructions.insertBefore(node, list);
-    					log.info(coreprefix+": Patched LOTRPlayerDetailsCache.getPlayerDetails() #2");
-    					break;
-    					
-    				}
-    			}
-    		}
-    	}
-    	
-    	
     }
     
     static void transformArmorProperties(ClassNode classNode) {

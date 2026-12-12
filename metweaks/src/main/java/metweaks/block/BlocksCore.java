@@ -9,11 +9,11 @@ import cpw.mods.fml.common.registry.GameData;
 import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import ganymedes01.etfuturum.blocks.ISubBlocksBlock;
-import lotr.common.LOTRCreativeTabs;
 import lotr.common.block.LOTRBlockSlabBase;
 import lotr.common.block.LOTRBlockSlabFalling;
 import lotr.common.block.LOTRBlockWoodBase;
-import lotr.common.block.LOTRBlockWoodBeam;
+import lotr.common.block.LOTRBlockWoodBeamBase;
+import lotr.common.content.LOTRCreativeTabs;
 import metweaks.MeTweaks;
 import metweaks.MeTweaksConfig;
 import net.minecraft.block.Block;
@@ -35,14 +35,17 @@ public class BlocksCore {
 	public static boolean skipLog;
 	
 	public static void addInfo(String string) {
-		if(!skipLog) debug += "\n	"+string;
+		if(!skipLog) {
+			debug += "\n	"+string;
+		}
 	}
 	
 	public static String getRegName(String prefix, Block fullBlock, boolean removeMETPrefix) {
 		String name = GameData.getBlockRegistry().getNameForObject(fullBlock);
 		name = name.replaceFirst("^minecraft\\:", "");
-		if(removeMETPrefix)
+		if(removeMETPrefix) {
 			name = name.replaceFirst("^"+MeTweaks.MODID+"\\:", "");
+		}
 		name = name.replaceFirst("\\:tile\\.", "_");
 		name = name.replace(':', '_');
 		return prefix+name;
@@ -66,10 +69,11 @@ public class BlocksCore {
 	private static CreativeTabs tabTemp;
 	
 	public static CreativeTabs getBlocksTabLOTR() {
-		if(tabTemp == null)
-		try {
-			tabTemp = ReflectionHelper.getPrivateValue(LOTRCreativeTabs.class, null, "tabBlock");
-		} catch (Exception e) {}
+		if(tabTemp == null) {
+			try {
+				tabTemp = ReflectionHelper.getPrivateValue(LOTRCreativeTabs.class, null, "tabBlock");
+			} catch (Exception e) {}
+		}
 		return tabTemp;
 	}
 	
@@ -113,8 +117,9 @@ public class BlocksCore {
 				BlockSlab slab = (BlockSlab) block;
 				if(!slab.isOpaqueCube()) {
 					slabs.add(block);
-					if(MeTweaksConfig.debug >= 1)
+					if(MeTweaksConfig.debug >= 1) {
 						BlocksCore.addInfo("Found Slab ... "+block.getUnlocalizedName()+" "+Block.getIdFromBlock(block));
+					}
 				}
 			}
 			else if(MeTweaks.chisel && block instanceof BlockCarvableSlab) {
@@ -123,8 +128,9 @@ public class BlocksCore {
 				if(slab.isBottom) {
 					slabs.add(block);
 					
-					if(MeTweaksConfig.debug >= 1)
+					if(MeTweaksConfig.debug >= 1) {
 						BlocksCore.addInfo("Found Slab ... "+block.getUnlocalizedName()+" "+Block.getIdFromBlock(block));
+					}
 				}
 			}
 			else if(block instanceof BlockRotatedPillar) {
@@ -142,7 +148,7 @@ public class BlocksCore {
 					if(MeTweaks.lotr) {
 						field_lotr_woodnames = LOTRBlockWoodBase.class.getDeclaredField("woodNames");
 						field_lotr_woodnames.setAccessible(true);
-						field_lotr_woodnamesBeam = LOTRBlockWoodBeam.class.getDeclaredField("woodNames");
+						field_lotr_woodnamesBeam = LOTRBlockWoodBeamBase.class.getDeclaredField("woodNames");
 						field_lotr_woodnamesBeam.setAccessible(true);
 					}
 					field_woodnames_old = ReflectionHelper.findField(BlockOldLog.class, new String[] {"field_150168_M"});
@@ -171,21 +177,26 @@ public class BlocksCore {
 					
 			for(Block log : rotateblocks) {
 				Field subtypesfield = null;
-				if(log instanceof BlockOldLog)
+				if(log instanceof BlockOldLog) {
 					subtypesfield = field_woodnames_old;
-				if(log instanceof BlockNewLog)
+				}
+				if(log instanceof BlockNewLog) {
 					subtypesfield = field_woodnames_new;
+				}
 				
 				if(MeTweaks.lotr) {
-					if(log instanceof LOTRBlockWoodBase)
+					if(log instanceof LOTRBlockWoodBase) {
 						subtypesfield = field_lotr_woodnames;
-					if(log instanceof LOTRBlockWoodBeam)
+					}
+					if(log instanceof LOTRBlockWoodBeamBase) {
 						subtypesfield = field_lotr_woodnamesBeam;
+					}
 						
 				}
 					
-				if(subtypesfield == null)
+				if(subtypesfield == null) {
 					continue;
+				}
 				
 				int subtypes = 0;
 				try {
@@ -202,11 +213,13 @@ public class BlocksCore {
 				
 				
 				
-				boolean isBeam = MeTweaks.lotr && log instanceof LOTRBlockWoodBeam;
+				boolean isBeam = MeTweaks.lotr && log instanceof LOTRBlockWoodBeamBase;
 				
 				if(isBeam) {
 					if(MeTweaksConfig.beamSlabs) {
-						if(beamAndMeta == null) beamAndMeta = new LinkedHashMap<>();
+						if(beamAndMeta == null) {
+							beamAndMeta = new LinkedHashMap<>();
+						}
 						
 						beamAndMeta.put(log, subtypes);
 					}
@@ -261,42 +274,44 @@ public class BlocksCore {
 				
 			}
 			
-			if(beamAndMeta != null)
-			for(Block log : beamAndMeta.keySet()) {
-				int subtypes = beamAndMeta.get(log);
-				MeTweaksSlab slab = new MeTweaksSlab(subtypes, 0, 1, log);
-				slabs.add(slab);
-				slab.isWoodBeam = true;
-				for(int i = 0; i < subtypes; i++) {
-					GameRegistry.addRecipe(new ItemStack(slab, 6, i), new Object[] {"###", '#', new ItemStack(log, 1, i)});
-				}
-				
-				MeTweaksSlab slab2 = new MeTweaksSlab(subtypes, 8, 2, log);
-				slabs.add(slab2);
-				slab2.subBlocksOffset = 4;
-				slab2.isWoodBeam = true;
-				// chain
-				slab2.secondary = slab;
-				slab.secondary = slab2;
-				slab2.setCreativeTab(getBlocksTabLOTR());
-				slab.setCreativeTab(getBlocksTabLOTR());
-				
-				
-				for(int i = 0; i < subtypes; i++) {
-					GameRegistry.addRecipe(new ItemStack(slab2, 6, 4+i), new Object[] {"###", '#', new ItemStack(log, 1, 12+i)});
+			if(beamAndMeta != null) {
+				for(Block log : beamAndMeta.keySet()) {
+					int subtypes = beamAndMeta.get(log);
+					MeTweaksSlab slab = new MeTweaksSlab(subtypes, 0, 1, log);
+					slabs.add(slab);
+					slab.isWoodBeam = true;
+					for(int i = 0; i < subtypes; i++) {
+						GameRegistry.addRecipe(new ItemStack(slab, 6, i), new Object[] {"###", '#', new ItemStack(log, 1, i)});
+					}
+					
+					MeTweaksSlab slab2 = new MeTweaksSlab(subtypes, 8, 2, log);
+					slabs.add(slab2);
+					slab2.subBlocksOffset = 4;
+					slab2.isWoodBeam = true;
+					// chain
+					slab2.secondary = slab;
+					slab.secondary = slab2;
+					slab2.setCreativeTab(getBlocksTabLOTR());
+					slab.setCreativeTab(getBlocksTabLOTR());
+					
+					
+					for(int i = 0; i < subtypes; i++) {
+						GameRegistry.addRecipe(new ItemStack(slab2, 6, 4+i), new Object[] {"###", '#', new ItemStack(log, 1, 12+i)});
+					}
 				}
 			}
 		}
 		
 		if(MeTweaksConfig.verticalSlabs) {
 			Field field_subtypes = null;
-			if(MeTweaks.lotr)
+			if(MeTweaks.lotr) {
 				try {
 					field_subtypes = LOTRBlockSlabBase.class.getDeclaredField("subtypes");
 					field_subtypes.setAccessible(true);
 				} catch (Exception e1) {
 					e1.printStackTrace();
 				}
+			}
 			
 			
 			for(Block block : slabs) {
@@ -305,12 +320,13 @@ public class BlocksCore {
 				
 				
 				if(MeTweaks.lotr) {
-					if(block instanceof LOTRBlockSlabBase)
-					try {
-						subtypes = field_subtypes.getInt(block);
-						
-					} catch (Exception e) {
-						e.printStackTrace();
+					if(block instanceof LOTRBlockSlabBase) {
+						try {
+							subtypes = field_subtypes.getInt(block);
+							
+						} catch (Exception e) {
+							e.printStackTrace();
+						}
 					}
 					
 					if(block instanceof LOTRBlockSlabFalling) {
@@ -357,7 +373,9 @@ public class BlocksCore {
 			
 		}
 		
-		if(debug.length() > 0) System.out.println(debug);
+		if(debug.length() > 0) {
+			System.out.println(debug);
+		}
 		debug = null;
 	}
 }

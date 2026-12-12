@@ -34,7 +34,6 @@ import metweaks.client.healthbar.RenderHealthBar;
 import metweaks.core.HooksNetwork;
 import metweaks.features.Getters;
 import metweaks.features.ItemUseHandler;
-import metweaks.features.LOTRDateCache;
 import metweaks.features.PlayerDeathLogger;
 import metweaks.features.PlayerRidingTracker;
 import metweaks.features.ThrowableSpearState;
@@ -338,10 +337,6 @@ public class ClientEvents {
 	@SubscribeEvent
 	public void onClientTick(ClientTickEvent event) {
 		if(MeTweaks.lotr) {
-			if(ASMConfig.lotrHolidays == 1) {
-				LOTRDateCache.updateDates();
-			}
-			
 			GuardEvents.handleClientTick(event);
 			
 			if(MeTweaksConfig.fixMountsRunningAway) {

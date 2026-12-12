@@ -14,7 +14,6 @@ import metweaks.MeTweaksConfig;
 import metweaks.block.VerticalSlab;
 import metweaks.command.CommandConquestDecay;
 import metweaks.command.CommandEntityStack;
-import metweaks.features.LOTRDateCache;
 import metweaks.features.PlayerRidingTracker;
 import metweaks.features.ThrowableSpearState;
 import metweaks.features.UnitMonitor;
@@ -37,10 +36,6 @@ public class ServerEventsFML {
 		if(MeTweaks.lotr && MeTweaksConfig.fixMountsRunningAway) {
 			PlayerRidingTracker.processEvent(true);
 		}
-		
-		if(MeTweaks.lotr && ASMConfig.lotrHolidays == 1) {
-			LOTRDateCache.updateDates();
-		}
 	}
 	
 	@SubscribeEvent
@@ -53,16 +48,21 @@ public class ServerEventsFML {
 	@SubscribeEvent
 	public void onPlayerLoggedOut(PlayerLoggedOutEvent event) {
 		EntityPlayer player = event.player;
-		if(MeTweaksConfig.verticalSlabs)
+		if(MeTweaksConfig.verticalSlabs) {
 			VerticalSlab.setVerticalMode(player, false);
-		if(MeTweaks.lotr && ASMConfig.throwableSpearToggle)
+		}
+		if(MeTweaks.lotr && ASMConfig.throwableSpearToggle) {
 			ThrowableSpearState.setThrowableMode(player, true);
-		if(MeTweaks.lotr && MeTweaksConfig.unitTracking)
+		}
+		if(MeTweaks.lotr && MeTweaksConfig.unitTracking) {
 			UnitMonitor.setUnitTrackingMode(player, 0); // unset
-		if(ASMConfig.entityStackCommand && CommandEntityStack.entitystack_states != null)
+		}
+		if(ASMConfig.entityStackCommand && CommandEntityStack.entitystack_states != null) {
 			CommandEntityStack.entitystack_states.remove(player.getUniqueID());
-		if(MeTweaks.lotr && MeTweaksConfig.fixMountsRunningAway)
+		}
+		if(MeTweaks.lotr && MeTweaksConfig.fixMountsRunningAway) {
 			PlayerRidingTracker.leave(player);
+		}
 	}
 	
 	@SubscribeEvent

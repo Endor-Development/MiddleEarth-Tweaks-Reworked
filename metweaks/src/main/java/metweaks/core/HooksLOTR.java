@@ -1,19 +1,16 @@
 package metweaks.core;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import cpw.mods.fml.common.eventhandler.Event.Result;
-import cpw.mods.fml.relauncher.ReflectionHelper;
 import lotr.common.LOTRBannerProtection;
 import lotr.common.LOTRBannerProtection.IFilter;
 import lotr.common.LOTRBannerProtection.Permission;
 import lotr.common.LOTRLevelData;
 import lotr.common.LOTRMod;
 import lotr.common.LOTRPlayerData;
-import lotr.common.LOTRReflection;
 import lotr.common.block.LOTRBlockEntJar;
 import lotr.common.block.LOTRBlockMug;
 import lotr.common.block.LOTRBlockPlate;
@@ -38,10 +35,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.passive.EntityHorse;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.inventory.AnimalChest;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -56,20 +51,6 @@ import net.minecraftforge.event.entity.player.EntityInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 public class HooksLOTR {
-	public static Field field_horseChest;
-	
-	public static AnimalChest getHorseInv(EntityHorse horse) {
-		try{
-			if(field_horseChest == null)
-				field_horseChest = ReflectionHelper.findField(EntityHorse.class, new String[] {"horseChest", "field_110296_bG"});
-			return (AnimalChest) field_horseChest.get(horse);
-		}
-		catch(Exception e) {
-			LOTRReflection.logFailure(e);
-		}
-		return null;
-	}
-	
 	public static boolean isTreeAngry(EntityPlayer entityplayer) {
     	if(LOTRLevelData.getData(entityplayer).getAlignment(LOTRFaction.FANGORN) < MeTweaksConfig.fangornTreePenaltyThreshold) {
     		return true;
@@ -218,8 +199,9 @@ public class HooksLOTR {
 
 		if(!isProtected && perm == Permission.FOOD) {
 			// quick fix to avoid placing blocks when drinking
-			if(LOTRBannerProtection.isProtected(world, i, j, k, LOTRBannerProtection.forPlayer(event.entityPlayer), false))
+			if(LOTRBannerProtection.isProtected(world, i, j, k, LOTRBannerProtection.forPlayer(event.entityPlayer), false)) {
 				event.useItem = Result.DENY;
+			}
 		}
 
 		if(isProtected) {
@@ -284,20 +266,24 @@ public class HooksLOTR {
 
 	public static boolean canPlaceMug(ItemStack itemstack, EntityPlayer entityplayer, World world, int i, int j, int k, int side) {
 		Vessel vessel = LOTRItemMug.getVessel(itemstack);
-		if(vessel == null || !vessel.canPlace)
-			return false; 
+		if(vessel == null || !vessel.canPlace) {
+			return false;
+		} 
 		Block mugBlock = vessel.getBlock();
 		i += Facing.offsetsXForSide[side];
 		j += Facing.offsetsYForSide[side];
 		k += Facing.offsetsZForSide[side];
 		Block block = world.getBlock(i, j, k);
-		if(block != null && !block.isReplaceable(world, i, j, k))
-			return false; 
-		if(block.getMaterial() == Material.water)
-			return false; 
+		if(block != null && !block.isReplaceable(world, i, j, k)) {
+			return false;
+		} 
+		if(block.getMaterial() == Material.water) {
+			return false;
+		} 
 		if(entityplayer.canPlayerEdit(i, j, k, side, itemstack)) {
-			if(!mugBlock.canPlaceBlockAt(world, i, j, k))
+			if(!mugBlock.canPlaceBlockAt(world, i, j, k)) {
 				return false;
+			}
 			return true;
 		} 
 		return false;

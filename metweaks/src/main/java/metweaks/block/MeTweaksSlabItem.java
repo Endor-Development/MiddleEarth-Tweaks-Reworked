@@ -2,7 +2,7 @@ package metweaks.block;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import lotr.common.block.LOTRBlockWoodBeam;
+import lotr.common.block.LOTRBlockWoodBeamBase;
 import metweaks.core.Hooks;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -74,7 +74,7 @@ public class MeTweaksSlabItem extends ItemSlab {
 
 	public static int getAscRotation(Block block, int meta) {
 		int ascRotation = 0;
-		if(block instanceof LOTRBlockWoodBeam) {
+		if(block instanceof LOTRBlockWoodBeamBase) {
         	ascRotation = meta & 12;
         }
 		else { 
@@ -93,7 +93,9 @@ public class MeTweaksSlabItem extends ItemSlab {
 	        }
         	
         }
-		if(ascRotation == 12) ascRotation = 0;
+		if(ascRotation == 12) {
+			ascRotation = 0;
+		}
         return ascRotation;
 	}
 	
@@ -134,7 +136,9 @@ public class MeTweaksSlabItem extends ItemSlab {
             return true;
         }
         
-        if(opposite(fullblock, stack, player, world, x, y, z, side)) return true;
+        if(opposite(fullblock, stack, player, world, x, y, z, side)) {
+			return true;
+		}
         
        
         
@@ -187,6 +191,7 @@ public class MeTweaksSlabItem extends ItemSlab {
 	}
 	
 	
+	@Override
 	public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
         if(stack.stackSize == 0) {
             return false;
@@ -202,6 +207,7 @@ public class MeTweaksSlabItem extends ItemSlab {
     	return aadjacentAndHalfCheck(slab.fullBlock, stack, player, world, side, x, y, z, hitY);
     }
 
+	@Override
 	@SideOnly(Side.CLIENT)
     public boolean func_150936_a(World world, int x, int y, int z, int side, EntityPlayer player, ItemStack stack) {
     	if(Hooks.isVerticalMode(player)) {

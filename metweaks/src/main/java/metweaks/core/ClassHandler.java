@@ -9,8 +9,6 @@ import static metweaks.core.TCallsBlocks.transformCTMRenderer;
 import static metweaks.core.TCallsBlocks.transformItemCarvableSlab;
 import static metweaks.core.TCallsBlocks.transformItemSlab;
 import static metweaks.core.TCallsBlocks.transformLOTRBlockChandelier;
-import static metweaks.core.TCallsBlocks.transformLOTRFABlockMultiWoodBeam;
-import static metweaks.core.TCallsBlocks.transformLOTRTileEntityAlloyForgeBase;
 import static metweaks.core.TCallsBlocks.transformLoader;
 import static metweaks.core.TCallsBlocks.transformSubBlocks;
 import static metweaks.core.TCallsConquest.transformFMLHandshakeClientState$WAITINGSERVERCOMPLETE;
@@ -28,7 +26,6 @@ import static metweaks.core.TCallsGuards.transformLOTRPacketHiredGui;
 import static metweaks.core.TCallsGuards.transformLOTRPacketHiredUnitCommand$Handler;
 import static metweaks.core.TCallsMisc.modifyDraughBlock;
 import static metweaks.core.TCallsMisc.transformArmorProperties;
-import static metweaks.core.TCallsMisc.transformBannerBearer;
 import static metweaks.core.TCallsMisc.transformBannerProtectable;
 import static metweaks.core.TCallsMisc.transformBlockFarmland;
 import static metweaks.core.TCallsMisc.transformCeleritasCalls;
@@ -43,7 +40,6 @@ import static metweaks.core.TCallsMisc.transformItemFood;
 import static metweaks.core.TCallsMisc.transformItemHoe;
 import static metweaks.core.TCallsMisc.transformItemShears;
 import static metweaks.core.TCallsMisc.transformLOTRBannerProtection$FilterForPlayer;
-import static metweaks.core.TCallsMisc.transformLOTRCustomWaypoint;
 import static metweaks.core.TCallsMisc.transformLOTREntityAIAttackOnCollide;
 import static metweaks.core.TCallsMisc.transformLOTREntityEnt;
 import static metweaks.core.TCallsMisc.transformLOTREventHandler;
@@ -52,7 +48,6 @@ import static metweaks.core.TCallsMisc.transformLOTRItemMug;
 import static metweaks.core.TCallsMisc.transformLOTRMod;
 import static metweaks.core.TCallsMisc.transformLOTRNetHandlerPlayServer;
 import static metweaks.core.TCallsMisc.transformLOTRPacketBiomeVariantsUnwatch$Handler;
-import static metweaks.core.TCallsMisc.transformLOTRPlayerDetailsCache;
 import static metweaks.core.TCallsMisc.transformLOTRRenderEnt;
 import static metweaks.core.TCallsMisc.transformLOTRTickHandlerClient;
 import static metweaks.core.TCallsMisc.transformLOTRWaypoint;
@@ -96,8 +91,6 @@ public class ClassHandler {
 	
 	public static final void callByIndex(ClassNode c, int i) {
 		switch(i) {
-			case 0: // lotr.common.LOTRReflection
-//	    		transformLOTRReflection(c);									break;
 	    	case 1: // lotr.common.world.spawning.LOTRBiomeSpawnList$FactionContainer
 	    		transformLOTRBiomeSpawnList$FactionContainer(c);			break;
 	    	case 2: // lotr.common.world.map.LOTRConquestGrid
@@ -111,9 +104,6 @@ public class ClassHandler {
 	    	case 6: // net.minecraft.block.BlockNewLog
 	    	case 7: // net.minecraft.block.BlockOldLog
 	    		transformSubBlocks(c, true);								break;
-	    	case 8: // lotr.common.block.LOTRBlockWoodBase
-	    	case 9: // lotr.common.block.LOTRBlockWoodBeam
-	    		transformSubBlocks(c, false);								break;
 	    	case 10: // net.minecraft.block.BlockRotatedPillar
 	    		transformBlockRotatedPillar(c);								break;
 	    	case 11: // net.minecraft.block.BlockTrapDoor
@@ -175,8 +165,6 @@ public class ClassHandler {
 	    		 modifyDraughBlock(c, true);								break;
 	    	case 40: // cpw.mods.fml.common.network.FMLIndexedMessageToMessageCodec
 	    		 transformFMLIndexedMessageToMessageCodec(c);				break;
-	    	case 41: // eoa.lotrfa.common.block.multi.LOTRFABlockMultiWoodBeam
-	    		transformLOTRFABlockMultiWoodBeam(c);						break;
 	    	case 42: // net.minecraft.item.ItemShears
 	    		transformItemShears(c);										break;
 	    	case 43: //net.minecraft.entity.EntityTrackerEntry
@@ -191,10 +179,6 @@ public class ClassHandler {
 				transformEntityPlayerMP(c);									break;
 			case 48: // net.minecraft.client.multiplayer.WorldClient
 				transformWorldClient(c);									break;
-			case 49: // lotr.common.world.map.LOTRCustomWaypoint
-				transformLOTRCustomWaypoint(c);								break;
-			case 50: // lotr.common.tileentity.LOTRTileEntityAlloyForgeBase
-				transformLOTRTileEntityAlloyForgeBase(c);					break;
 			case 51: // cpw.mods.fml.common.Loader
 				transformLoader(c);											break;
 			/*case 52: // net.minecraft.world.chunk.storage.ExtendedBlockStorage
@@ -238,14 +222,12 @@ public class ClassHandler {
 				replaceFBConstructors(c, 2);								break;
 			case 73: // lotr.common.block.LOTRBlockSlabFalling
 				replaceFBConstructors(c, 1);								break;
-			case 74: // lotr.common.entity.npc.LOTREntityRohanBannerBearer
-				transformBannerBearer(c);									break;
+			
 			case 75: // net.minecraft.world.WorldServer
 				transformWorldServer(c);									break;
 			case 76: // lotr.common.block.LOTRBlockChandelier
 				transformLOTRBlockChandelier(c);							break;
-			case 77: // lotr.common.entity.npc.LOTREntityRangerNorthBannerBearer
-				transformBannerBearer(c);									break;
+			
 			case 78: // lotr.common.item.LOTRItemSpear
 				transformLOTRItemSpear(c);									break;
 			case 79: // lotr.common.block.LOTRBlockGate
@@ -268,6 +250,7 @@ public class ClassHandler {
 				transformEntityLivingBase(c);								break;
 			case 88: // net.minecraft.client.entity.EntityOtherPlayerMP
 				applyHeadYawRotationPatch(c, false);						break;
+				
 			case 89: // net.minecraft.network.NetworkSystem
 				transformNetworkSystem(c);									break;
 			case 90: // net.minecraft.network.NetworkManager
@@ -278,6 +261,7 @@ public class ClassHandler {
 				transformMinecraftServer(c);								break;
 			case 93: // net.minecraft.client.Minecraft
 				transformMinecraft(c);										break;
+				
 			case 94: // net.minecraft.client.network.OldServerPinger$2
 				patchTCPNoDelay(c);											break;
 			case 95: // net.minecraft.network.NetworkSystem$1
@@ -296,23 +280,76 @@ public class ClassHandler {
 				transformCeleritasCalls(c);									break;
 			case 102: // com.mitchej123.hodgepodge.client.ClientTicker
 				transformClientTicker(c);									break;
-			case 103: // lotr.common.playerdetails.LOTRPlayerDetailsCache
-				transformLOTRPlayerDetailsCache(c);							break; 
+//			case 103: // lotr.common.playerdetails.LOTRPlayerDetailsCache
+//				transformLOTRPlayerDetailsCache(c);							break; 
 			
 	    	
 		}
 	}
-	
+	private static final ThreadLocal<org.objectweb.asm.tree.ClassNode> CURRENT_TRANSFORM =
+	        new ThreadLocal<>();
 	static byte[] transform(final byte[] classBytes, final int i) {
         //try {
             final ClassNode classNode = new ClassNode();
             final ClassReader classReader = new ClassReader(classBytes);
             classReader.accept(classNode, 0);
-            final ClassWriter classWriter = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            final ClassWriter classWriter = new ClassWriter(classReader, ClassWriter.COMPUTE_MAXS);
+//            {
+//
+//                private final Map<String, String> cache = new HashMap<>();
+//
+//                @Override
+//                protected String getCommonSuperClass(String type1, String type2) {
+//                    if (type1.equals(type2)) {
+//						return type1;
+//					}
+//
+//                    String key = type1.compareTo(type2) < 0
+//                            ? type1 + '\u0000' + type2
+//                            : type2 + '\u0000' + type1;
+//                    String cached = cache.get(key);
+//                    if (cached != null) {
+//						return cached;
+//					}
+//
+//                    String result;
+//                    try {
+//                        // ГЛАВНОЕ: Launch.classLoader, а не getClass().getClassLoader()
+//                        ClassLoader cl = Launch.classLoader;
+//
+//                        Class<?> c = Class.forName(type1.replace('/', '.'), false, cl);
+//                        Class<?> d = Class.forName(type2.replace('/', '.'), false, cl);
+//
+//                        if (c.isAssignableFrom(d)) {
+//                            result = type1;
+//                        } else if (d.isAssignableFrom(c)) {
+//                            result = type2;
+//                        } else if (c.isInterface() || d.isInterface()) {
+//                            result = "java/lang/Object";
+//                        } else {
+//                            do { c = c.getSuperclass(); }
+//                            while (c != null && !c.isAssignableFrom(d));
+//                            result = c != null
+//                                    ? c.getName().replace('.', '/')
+//                                    : "java/lang/Object";
+//                        }
+//                    } catch (Throwable t) {
+//                        result = "java/lang/Object";
+//                    }
+//
+//                    cache.put(key, result);
+//                    return result;
+//                }
+//            };
             
             callByIndex(classNode, i);
             
-            classNode.accept(classWriter);
+            ClassHandler.CURRENT_TRANSFORM.set(classNode);
+            try {
+                classNode.accept(classWriter);
+            } finally {
+                ClassHandler.CURRENT_TRANSFORM.remove();
+            }
             return classWriter.toByteArray();
             
             //byte[] bytes = classWriter.toByteArray();
@@ -338,5 +375,70 @@ public class ClassHandler {
 			return true;
 		}
 		return false;
+	}
+	
+	private static String resolveSelf(String type1, String type2,
+	                                  org.objectweb.asm.tree.ClassNode current) {
+	    String selfName  = current.name;
+	    String otherName = type1.equals(selfName) ? type2 : type1;
+
+	    String parent = current.superName;
+	    while (parent != null) {
+	        if (parent.equals(otherName)) {
+				return otherName;
+			}
+	        try {
+	            Class<?> pc = Class.forName(parent.replace('/', '.'), false,
+	                    net.minecraft.launchwrapper.Launch.classLoader);
+	            Class<?> pp = pc.getSuperclass();
+	            parent = pp != null ? pp.getName().replace('.', '/') : null;
+	        } catch (Throwable t) {
+	            parent = null;
+	        }
+	    }
+	    for (String iface : current.interfaces) {
+	        if (iface.equals(otherName)) {
+				return otherName;
+			}
+	        try {
+	            Class<?> ic = Class.forName(iface.replace('/', '.'), false,
+	                    net.minecraft.launchwrapper.Launch.classLoader);
+	            if (interfaceExtends(ic, otherName)) {
+					return otherName;
+				}
+	        } catch (Throwable ignored) { }
+	    }
+
+	    // 2) other — подтип self? Тогда common = self.
+	    try {
+	        Class<?> otherClass = Class.forName(otherName.replace('/', '.'), false,
+	                net.minecraft.launchwrapper.Launch.classLoader);
+	        Class<?> c = otherClass;
+	        while (c != null) {
+	            if (c.getName().replace('.', '/').equals(selfName)) {
+					return selfName;
+				}
+	            for (Class<?> i : c.getInterfaces()) {
+	                if (i.getName().replace('.', '/').equals(selfName)) {
+						return selfName;
+					}
+	            }
+	            c = c.getSuperclass();
+	        }
+	    } catch (Throwable ignored) { }
+
+	    return "java/lang/Object";
+	}
+
+	private static boolean interfaceExtends(Class<?> iface, String otherName) {
+	    if (iface.getName().replace('.', '/').equals(otherName)) {
+			return true;
+		}
+	    for (Class<?> parent : iface.getInterfaces()) {
+	        if (interfaceExtends(parent, otherName)) {
+				return true;
+			}
+	    }
+	    return false;
 	}
 }

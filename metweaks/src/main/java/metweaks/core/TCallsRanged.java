@@ -4,29 +4,20 @@ import static metweaks.core.ClassHandler.lastBackwards;
 import static metweaks.core.ClassTransformer.coreprefix;
 import static metweaks.core.ClassTransformer.log;
 import static metweaks.core.ClassTransformer.obf;
-import static org.objectweb.asm.Opcodes.ACC_PUBLIC;
 import static org.objectweb.asm.Opcodes.ALOAD;
-import static org.objectweb.asm.Opcodes.ASTORE;
 import static org.objectweb.asm.Opcodes.BASTORE;
-import static org.objectweb.asm.Opcodes.DLOAD;
 import static org.objectweb.asm.Opcodes.DUP;
 import static org.objectweb.asm.Opcodes.FCMPG;
+import static org.objectweb.asm.Opcodes.FLOAD;
 import static org.objectweb.asm.Opcodes.GETFIELD;
 import static org.objectweb.asm.Opcodes.GETSTATIC;
 import static org.objectweb.asm.Opcodes.GOTO;
-import static org.objectweb.asm.Opcodes.ICONST_0;
 import static org.objectweb.asm.Opcodes.ICONST_1;
-import static org.objectweb.asm.Opcodes.IFEQ;
 import static org.objectweb.asm.Opcodes.IFGE;
-import static org.objectweb.asm.Opcodes.IFNE;
-import static org.objectweb.asm.Opcodes.IFNULL;
 import static org.objectweb.asm.Opcodes.ILOAD;
-import static org.objectweb.asm.Opcodes.INVOKEINTERFACE;
 import static org.objectweb.asm.Opcodes.INVOKESTATIC;
 import static org.objectweb.asm.Opcodes.INVOKEVIRTUAL;
-import static org.objectweb.asm.Opcodes.IRETURN;
 import static org.objectweb.asm.Opcodes.ISTORE;
-import static org.objectweb.asm.Opcodes.PUTFIELD;
 import static org.objectweb.asm.Opcodes.RETURN;
 
 import org.objectweb.asm.Type;
@@ -64,7 +55,7 @@ public class TCallsRanged {
 	        			list.add(new LdcInsnNode(ASMConfig.tauredainPoisonDartChance / 100.0F)); // chance
 	        			list.add(new InsnNode(FCMPG));
 	        			list.add(new JumpInsnNode(IFGE, labelskippoison));
-	        			list.add(new FieldInsnNode(GETSTATIC, "lotr/common/LOTRMod", "tauredainDartPoisoned", "Lnet/minecraft/item/Item;"));
+	        			list.add(new FieldInsnNode(GETSTATIC, "lotr/common/content/LOTRItems", "tauredainDartPoisoned", "Lnet/minecraft/item/Item;"));
 	        			list.add(new JumpInsnNode(GOTO, labelskip));
 	        			list.add(labelskippoison);
 	        			
@@ -79,187 +70,63 @@ public class TCallsRanged {
 	}
 	
 	static void transformLOTREntityAIRangedAttack(ClassNode classNode) {
-    	classNode.visitField(ACC_PUBLIC, "hasInit", "Z", null, null);
-    	log.info(coreprefix+": Added Field needInit to LOTREntityAIRangedAttack");
-    	
-    	String nameUpdate = obf ? "func_75246_d" : "updateTask";
-    	String nameReset = obf ? "func_75251_c" : "resetTask";
-    	
-    	String nameContinue = obf ? "func_75253_b" : "continueExecuting";
-    	String nameExecute = obf ? "func_75250_a" : "shouldExecute";
-    	
-    	InsnList incrlist = new InsnList();
-    	
-    	InsnList insnUpdated = new InsnList();
-    	
-    	InsnList executeList = new InsnList();
-    	
-    	MethodNode methodToRemove = null;
-    	
-    	
-    	if(ASMConfig.aiRangedImprovements) {
-    		classNode.visitField(ACC_PUBLIC, "decisionWait", "Z", null, null);
-        	log.info(coreprefix+": Added Field decisionWait to LOTREntityAIRangedAttack");
-        	classNode.visitField(ACC_PUBLIC, "moveRangeSq", "F", null, null);
-        	log.info(coreprefix+": Added Field moveRangeSq to LOTREntityAIRangedAttack");
-        	
-			insnUpdated.add(new VarInsnNode(ALOAD, 0)); // this
-			
-			insnUpdated.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksAiRanged.class), "getDecisionWait", "()Z", false));
-			insnUpdated.add(new FieldInsnNode(PUTFIELD, "lotr/common/entity/ai/LOTREntityAIRangedAttack", "decisionWait", "Z"));
-			
-			insnUpdated.add(new VarInsnNode(ALOAD, 0)); // this
-			insnUpdated.add(new InsnNode(DUP)); // copy this
-			
-			insnUpdated.add(new FieldInsnNode(GETFIELD, "lotr/common/entity/ai/LOTREntityAIRangedAttack", "theOwner", "Lnet/minecraft/entity/EntityLiving;"));
-			insnUpdated.add(new VarInsnNode(ALOAD, 0)); // this
-			insnUpdated.add(new FieldInsnNode(GETFIELD, "lotr/common/entity/ai/LOTREntityAIRangedAttack", "attackRange", "F"));
-			
-			insnUpdated.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksAiRanged.class), "getMoveRangeSq", "(Lnet/minecraft/entity/EntityLiving;F)F", false));
-			insnUpdated.add(new FieldInsnNode(PUTFIELD, "lotr/common/entity/ai/LOTREntityAIRangedAttack", "moveRangeSq", "F"));
-    	
-			LabelNode labelcancel = new LabelNode();
-			executeList.add(new VarInsnNode(ALOAD, 0)); // this
-	    	executeList.add(new FieldInsnNode(GETFIELD, "lotr/common/entity/ai/LOTREntityAIRangedAttack", "theOwner", "Lnet/minecraft/entity/EntityLiving;"));
-	    	executeList.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksAiRanged.class), "execute", "(Lnet/minecraft/entity/EntityLiving;)Lnet/minecraft/entity/EntityLivingBase;", false));
-	    	executeList.add(new VarInsnNode(ASTORE, 1)); // store target
-	    	executeList.add(new VarInsnNode(ALOAD, 1)); // target
-	    	executeList.add(new JumpInsnNode(IFNULL, labelcancel)); // if(target != null)
-	    	executeList.add(new VarInsnNode(ALOAD, 0)); // this
-	    	executeList.add(new VarInsnNode(ALOAD, 1)); // target
-	    	executeList.add(new FieldInsnNode(PUTFIELD, "lotr/common/entity/ai/LOTREntityAIRangedAttack", "attackTarget", "Lnet/minecraft/entity/EntityLivingBase;"));
-	    	executeList.add(new InsnNode(ICONST_1));
-	    	executeList.add(new InsnNode(IRETURN));
-	    	executeList.add(labelcancel);
-	    	executeList.add(new InsnNode(ICONST_0));
-	    	executeList.add(new InsnNode(IRETURN));
-	    	
-    	}
-    	
-    	for(MethodNode method : classNode.methods) {
-    		if(method.desc.equals("()V")) {
-    			if(method.name.equals(nameUpdate)) {
+	    final String descLaunch = "(Lnet/minecraft/entity/IRangedAttackMob;"
+	                            + "Lnet/minecraft/entity/EntityLivingBase;F)V";
+	    final String descInit   = "(Lnet/minecraft/entity/IRangedAttackMob;)V";
 
-    				int startIncr = -1;
-    				boolean searchIncr = true;
-    				boolean changeCondition = true;
-	    			String itfcall = obf ? "func_82196_d" : "attackEntityWithRangedAttack";
-	    			AbstractInsnNode[] insArr = method.instructions.toArray();
-	    			for(int i = 0; i < insArr.length; i++) {
-	    				AbstractInsnNode node = insArr[i];
-	    				
-	    				// remove first occurence of rangedAttackTime
-	    				if(ASMConfig.aiRangedImprovements) {
-	    					if(searchIncr) {
-			    				if(node.getOpcode() == ALOAD) {
-			    					startIncr = i;
-			    				}
-			    				else if(startIncr != -1 && node.getOpcode() == PUTFIELD && ((FieldInsnNode) node).name.equals("rangedAttackTime")) {
-			    					for(int r = startIncr; r <= i; r++) { 
-			    						AbstractInsnNode rNode =  insArr[r];
-			    						method.instructions.remove(rNode);
-			    						incrlist.add(rNode);
-			    					}
-			    					searchIncr = false;
-			    				}
-	    					}
-	    					
-	    					if(changeCondition && node.getOpcode() == DLOAD && ((VarInsnNode) node).var == 1) { // distanceSq
-	    						
-	    						AbstractInsnNode replaceNode = insArr[i+2];
-	    						((FieldInsnNode) replaceNode).name = "moveRangeSq";
-	    						
-	    						
-	    						AbstractInsnNode jumpNode = insArr[i+5];
-	    						LabelNode skiplabel = ((JumpInsnNode) jumpNode).label;
-	    						LabelNode startlabel = (LabelNode) jumpNode.getNext();
-	    						
-	    						InsnList list = new InsnList();
-	    						list.add(new VarInsnNode(ILOAD, 3)); // canSee
-	    						list.add(new JumpInsnNode(IFNE, startlabel));
-	    						list.add(new VarInsnNode(ALOAD, 0)); // this
-	    						list.add(new FieldInsnNode(GETFIELD, "lotr/common/entity/ai/LOTREntityAIRangedAttack", "decisionWait", "Z"));
-	    						list.add(new JumpInsnNode(IFEQ, skiplabel));
-	    						method.instructions.insert(jumpNode, list);
-	    						changeCondition = false;
-	    					}
-		    				
-	    				}
-	    				if(node.getOpcode() == INVOKEINTERFACE && ((MethodInsnNode) node).name.equals(itfcall)) {
-	    					method.instructions.set(node, new MethodInsnNode(INVOKESTATIC, Type.getInternalName(CustomRanged.class), "launchProjectile", "(Lnet/minecraft/entity/IRangedAttackMob;Lnet/minecraft/entity/EntityLivingBase;F)V", false));
-	    					break; // done for now
-	    				}
-	    			}
-    			
-    			
-	    			InsnList list = new InsnList();
-					LabelNode label = new LabelNode();
-					
-					list.add(new VarInsnNode(ALOAD, 0)); // this
-					list.add(new FieldInsnNode(GETFIELD, "lotr/common/entity/ai/LOTREntityAIRangedAttack", "hasInit", "Z"));
-					list.add(new JumpInsnNode(IFNE, label));
-					// START equipranged
-					if(ASMConfig.guardsEquipRanged) {
-						list.add(new VarInsnNode(ALOAD, 0)); // this
-						list.add(new FieldInsnNode(GETFIELD, "lotr/common/entity/ai/LOTREntityAIRangedAttack", "theOwnerRanged", "Lnet/minecraft/entity/IRangedAttackMob;"));
-						list.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(CustomRanged.class), "initRanged", "(Lnet/minecraft/entity/IRangedAttackMob;)V", false));
-					}
-					// STOP equipranged
-					// START airangedimprovements
-					if(ASMConfig.aiRangedImprovements) {
-						list.add(insnUpdated);
-					}
-						
-					
-					// STOP airangedimprovements
-					list.add(new VarInsnNode(ALOAD, 0)); // this
-					list.add(new InsnNode(ICONST_1)); // hasInit = true
-					list.add(new FieldInsnNode(PUTFIELD, "lotr/common/entity/ai/LOTREntityAIRangedAttack", "hasInit", "Z"));
-					list.add(label);
-					method.instructions.insert(list);
-					
-					// insert old incrementor for rangedAttackTime here
-					if(ASMConfig.aiRangedImprovements) {
-						method.instructions.insertBefore(lastBackwards(method.instructions.getLast(), RETURN), incrlist);
-					}
-					
-					log.info(coreprefix+": Patched LOTREntityAIRangedAttack.updateTask()");
-	    		}
-    			else if(ASMConfig.aiRangedImprovements && method.name.equals(nameReset)) {
-    				InsnList copyList = new InsnList();
-	    			for(AbstractInsnNode t : insnUpdated.toArray()) {
-	    				
-	    				copyList.add(t.clone(null));
-	    			}
-					method.instructions.insert(copyList);
-	    			
-	    			log.info(coreprefix+": Patched LOTREntityAIRangedAttack.resetTask()");
-	    		}
-    		}
-    		else if(ASMConfig.aiRangedImprovements && method.desc.equals("()Z")) {
-    			boolean mContinue = method.name.equals(nameContinue);
-    			if(mContinue || method.name.equals(nameExecute)) {
-    				if(mContinue) {
-    					methodToRemove = method;
-    					
-    				}
-    				else {
-	    				method.instructions.clear();
-	    				method.localVariables.clear();
-	    				method.instructions.insert(executeList);
-	    				log.info(coreprefix+": Patched LOTREntityAIRangedAttack.shouldExecute()");
-    				}
-    			}
-    		}
-    	}
-    	
-    	if(methodToRemove != null) {
-    		classNode.methods.remove(methodToRemove);
-			log.info(coreprefix+": Removed LOTREntityAIRangedAttack.continueExecuting()");
-    	}
-    	
+	    for (MethodNode method : classNode.methods) {
 
-    }
+	        if (method.name.equals("launchProjectile") && method.desc.equals(descLaunch)) {
+	            method.instructions.clear();
+	            if (method.localVariables != null) {
+					method.localVariables.clear();
+				}
+	            if (method.tryCatchBlocks != null) {
+					method.tryCatchBlocks.clear();
+				}
+
+	            InsnList insns = new InsnList();
+	            insns.add(new VarInsnNode(ALOAD, 1)); 
+	            insns.add(new VarInsnNode(ALOAD, 2)); 
+	            insns.add(new VarInsnNode(FLOAD, 3)); 
+	            insns.add(new MethodInsnNode(
+	                    INVOKESTATIC,
+	                    Type.getInternalName(CustomRanged.class),
+	                    "launchProjectile",
+	                    descLaunch,
+	                    false));
+	            insns.add(new InsnNode(RETURN));
+
+	            method.instructions.insert(insns);
+	            log.info(coreprefix + ": Patched LOTREntityAIRangedAttack.launchProjectile()");
+	        }
+
+	        else if (method.name.equals("initRanged") && method.desc.equals(descInit)) {
+	            method.instructions.clear();
+	            if (method.localVariables != null) {
+					method.localVariables.clear();
+				}
+	            if (method.tryCatchBlocks != null) {
+					method.tryCatchBlocks.clear();
+				}
+
+	            InsnList insns = new InsnList();
+	            if (ASMConfig.guardsEquipRanged) {           
+	                insns.add(new VarInsnNode(ALOAD, 1));    
+	                insns.add(new MethodInsnNode(
+	                        INVOKESTATIC,
+	                        Type.getInternalName(CustomRanged.class),
+	                        "initRanged",
+	                        descInit,
+	                        false));
+	            }
+	            insns.add(new InsnNode(RETURN));
+
+	            method.instructions.insert(insns);
+	            log.info(coreprefix + ": Patched LOTREntityAIRangedAttack.initRanged()");
+	        }
+	    }
+	}
 	
 	static void transformLOTRContainerHiredWarriorInventory(ClassNode classNode) {
     	for(MethodNode method : classNode.methods) {

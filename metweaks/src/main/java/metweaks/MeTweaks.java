@@ -43,6 +43,7 @@ import metweaks.command.CommandLotrInvasions;
 import metweaks.command.CommandTravelingTrader;
 import metweaks.features.LOTREventControl;
 import metweaks.guards.customranged.CustomRanged;
+import metweaks.network.NetworkHandler;
 import metweaks.physics.ExplosionPhysicsSettings;
 import metweaks.proxy.CommonProxy;
 import metweaks.proxy.UpdateCheck;
@@ -158,6 +159,7 @@ public class MeTweaks {
             FMLLog.log(Level.WARN, e, "Invalid bounded range %s specified for network mod id %s", versionRange, MODID);
         }
 		
+		NetworkHandler.init();
 		proxy.preInit(event);
 		
 	}
@@ -166,18 +168,21 @@ public class MeTweaks {
 	public void init(FMLInitializationEvent event) {
 		proxy.init(event);
 		
-		if(MeTweaksConfig.updateCheck)
+		if(MeTweaksConfig.updateCheck) {
 			UpdateCheck.checkForUpdate();
+		}
 	}
 	
 	@EventHandler
 	public void postInit(FMLPostInitializationEvent event) {
 		
-		if(MeTweaks.lotr && ASMConfig.lotrEventControl)
+		if(MeTweaks.lotr && ASMConfig.lotrEventControl) {
 			LOTREventControl.initializeDefaults();
+		}
 		
-		if(ASMConfig.preloadClasses)
+		if(ASMConfig.preloadClasses) {
 			PreLoad.preloadClasses(); // before lotr main menu animation
+		}
 		
 		
 	}
@@ -229,12 +234,15 @@ public class MeTweaks {
 	@EventHandler
 	public void onServerStarting(FMLServerStartingEvent event) {
 		if(lotr) {
-			if(ASMConfig.conquestDecay)
+			if(ASMConfig.conquestDecay) {
 				event.registerServerCommand(new CommandConquestDecay());
-			if(ASMConfig.conquestClearCommand)
+			}
+			if(ASMConfig.conquestClearCommand) {
 				event.registerServerCommand(new CommandConquestClear());
-			if(MeTweaksConfig.toggleGuardModeHorn) // its for server only so its very unlikely that we need an extra option in asmconfig
+			}
+			if(MeTweaksConfig.toggleGuardModeHorn) { // its for server only so its very unlikely that we need an extra option in asmconfig
 				event.registerServerCommand(new CommandGuardModeHorn());
+			}
 			
 			if(ASMConfig.lotrEventControl) {
 				event.registerServerCommand(new CommandBanditChance());
@@ -248,16 +256,20 @@ public class MeTweaks {
 		if(ASMConfig.entityKillCommand || ASMConfig.entityTpCommand || ASMConfig.entityEffectCommand) {
 			event.registerServerCommand(new CommandEntitySelector());
 			
-			if(ASMConfig.entityKillCommand)
+			if(ASMConfig.entityKillCommand) {
 				event.registerServerCommand(new CommandEntityKill());
-			if(ASMConfig.entityTpCommand)
+			}
+			if(ASMConfig.entityTpCommand) {
 				event.registerServerCommand(new CommandEntityTp());
-			if(ASMConfig.entityEffectCommand)
+			}
+			if(ASMConfig.entityEffectCommand) {
 				event.registerServerCommand(new CommandEntityEffect());
+			}
 		}
 		
-		if(ASMConfig.entityStackCommand)
+		if(ASMConfig.entityStackCommand) {
 			event.registerServerCommand(new CommandEntityStack());
+		}
 		
 		if(ASMConfig.giveManyCommand) {
 			event.registerServerCommand(new CommandGiveMany());
@@ -292,7 +304,8 @@ public class MeTweaks {
 	
 	@EventHandler
 	public void onMissingMappings(FMLMissingMappingsEvent event) {
-		if(ASMConfig.versionCompat)
+		if(ASMConfig.versionCompat) {
 			MissingMappingCheck.check(event);
+		}
 	}
 }

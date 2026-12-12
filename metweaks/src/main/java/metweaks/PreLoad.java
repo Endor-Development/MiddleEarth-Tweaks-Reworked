@@ -238,9 +238,6 @@ public class PreLoad {
 		if(lotr && (ASMConfig.hiredsConquerForTheirFaction || ASMConfig.moreEvents)) {
 			c = lotr.common.LOTRPlayerData.class;
 		}
-		if(lotr && ASMConfig.fixServerJoinFreeze) {
-			c = lotr.common.world.map.LOTRCustomWaypoint.class;
-		}
 		if(lotr && ASMConfig.bannerProtectionPatches) {
 			c = lotr.common.LOTRBannerProtection.FilterForPlayer.class;
 		}

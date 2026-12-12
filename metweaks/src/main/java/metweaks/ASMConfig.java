@@ -15,7 +15,6 @@ public class ASMConfig {
 	public static boolean 
 		verticalSlabPlacement,
 		conquestDecay,
-		horseinv,
 		allyConquestSpawns,
 		allyKillReduceConquest,
 		fencegatePlacement,
@@ -71,7 +70,6 @@ public class ASMConfig {
 		tabListSort,
 		moreEvents,
 		projectileFlagsHiredsOnly,
-		fixServerJoinFreeze,
 		etFuturumCompatibility,
 		farView,
 		lotrEventControl,
@@ -81,8 +79,6 @@ public class ASMConfig {
 		permNpcAllowDestroyNonLiving,
 		logPlayerDeathLocations,
 		logHiredTransfer,
-		mountedBannerBearers,
-		moreMountedBannerBearers,
 		explosionPhysics,
 		captainsAttack,
 		throwableSpearToggle,
@@ -125,7 +121,6 @@ public class ASMConfig {
 		npcCriticalProjectileChance,
 		revengeCamouflageTargetChance,
 		forceFCV,
-		lotrHolidays,
 		interactReachBuffer,
 		interactReachBufferNoSight,
 		armorMaintainProtectionPercent,
@@ -148,7 +143,9 @@ public class ASMConfig {
 				
 				while((line = reader.readLine()) != null) {
 					
-					if(line.isEmpty()) continue;
+					if(line.isEmpty()) {
+						continue;
+					}
 					
 					char start = line.charAt(0);
 					if(start == '#' || start == ' ') {
@@ -166,8 +163,9 @@ public class ASMConfig {
 				reader.close();
 			}
 			catch (IOException e) {
-				if(reader != null)
+				if(reader != null) {
 					reader.close();
+				}
 				e.printStackTrace();
 			}
         }
@@ -214,10 +212,6 @@ public class ASMConfig {
 			"@Inject LOTRLevelData.save()V",
 			"@Inject LOTRLevelData.load()V",
 			"@Replace LOTRConquestZone.calcTimeStrReduction(J)F"
-		);
-		
-		horseinv = get("horseinv", 
-			"@Replace LOTRReflection.getHorseInv(EntityHorse)AnimalChest"
 		);
 		
 		allyConquestSpawns = get("allyConquestSpawns",
@@ -458,8 +452,6 @@ public class ASMConfig {
 		npcCriticalProjectileChance = getInt("npcCriticalProjectileChance", 0, false, "percent, 0 = disable");
 		projectileFlagsHiredsOnly = get("projectileFlagsHiredsOnly", false);
 		
-		fixServerJoinFreeze = get("fixServerJoinFreeze");
-		
 		etFuturumCompatibility = get("etFuturumCompatibility", false);
 		
 		farView = get("farView");
@@ -484,19 +476,6 @@ public class ASMConfig {
 		logPlayerDeathLocations = get("logPlayerDeathLocations");
 
 		forceFCV = getInt("forceFCV", 0, false);
-		
-		lotrHolidays = getInt("lotrHolidays", 1, false,
-				"Better Performance for LOTR Holiday checks (more FPS during weather storms etc.)",
-				"0 = Patch disabled, 1 = Patch enabled, 2 = Holidays disabled");
-				//"@Replace isNewYearsDay()Z, isAprilFools()Z, isHalloween()Z and isChristmas()Z in LOTRMod Class",
-		
-		mountedBannerBearers = get("mountedBannerBearers", 
-				"Adds Mounted Rohan Banner Bearer");
-				//"@Inject LOTREntityRohanBannerBearer.<init>(World)V");
-		
-		moreMountedBannerBearers = get("moreMountedBannerBearers", false, 
-				"Adds Dúnedain, Southron Champion and Golden Easterling Banner Rider");
-				//"@Inject LOTREntityRangerNorthBannerBearer.<init>(World)V");
 		
 		explosionPhysics = get("explosionPhysics"); 
 				/*"@Inject Explosion.doExplosionA()V", 
@@ -579,19 +558,20 @@ public class ASMConfig {
 		
 		long starttime3 = System.currentTimeMillis();
 		
-		if(needWrite)
-		try{
-			BufferedWriter out = new BufferedWriter(new FileWriter(file));
-			
-			for(String line : content) {
-				out.write(line);
-				out.newLine();
+		if(needWrite) {
+			try{
+				BufferedWriter out = new BufferedWriter(new FileWriter(file));
+				
+				for(String line : content) {
+					out.write(line);
+					out.newLine();
+				}
+				out.close();
 			}
-			out.close();
-        }
-        catch(Exception e) {
-            e.printStackTrace();
-        }
+			catch(Exception e) {
+			    e.printStackTrace();
+			}
+		}
 		
 		properties.clear();
 		content.clear();

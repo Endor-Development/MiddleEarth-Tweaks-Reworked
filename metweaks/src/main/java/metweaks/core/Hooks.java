@@ -16,7 +16,6 @@ import cpw.mods.fml.common.registry.GameData;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import gnu.trove.map.TObjectIntMap;
 import gnu.trove.map.hash.TObjectIntHashMap;
-import lotr.common.LOTRMod;
 import lotr.common.enchant.LOTREnchantmentHelper;
 import metweaks.ASMConfig;
 import metweaks.MeTweaks;
@@ -62,7 +61,9 @@ public class Hooks {
 	}
 	
 	public static void consumeItem(ItemStack itemstack, EntityPlayer player, ItemStack empty) {
-		if(empty == null) empty = new ItemStack(Items.bowl);
+		if(empty == null) {
+			empty = new ItemStack(Items.bowl);
+		}
 		int prevSize = itemstack.stackSize;
 		itemstack.stackSize = Math.max(1, --prevSize); // avoid getting zero
 
@@ -274,20 +275,21 @@ public class Hooks {
 			}
 
 
-			if(MeTweaksConfig.mirrorVerticalSlabs)
-			switch(side) {
-				case 0:
-				case 1:
-					mirror = true;
-					break;
-				case 2:
-				case 3:
-					mirror = shape == 1 || shape == 3;
-					break;
-				case 4:
-				case 5:
-					mirror = shape == 0 || shape == 2;
-					break;
+			if(MeTweaksConfig.mirrorVerticalSlabs) {
+				switch(side) {
+					case 0:
+					case 1:
+						mirror = true;
+						break;
+					case 2:
+					case 3:
+						mirror = shape == 1 || shape == 3;
+						break;
+					case 4:
+					case 5:
+						mirror = shape == 0 || shape == 2;
+						break;
+				}
 			}
 
 
@@ -295,7 +297,9 @@ public class Hooks {
 		}	
 
 		// gets the position in front of the clicked block
-		if(oppositeSlabCheck(single_slab, double_slab, stack, world, side, x, y, z)) return true;
+		if(oppositeSlabCheck(single_slab, double_slab, stack, world, side, x, y, z)) {
+			return true;
+		}
 
 		// regular placement
 		if(!block.isReplaceable(world, x, y, z)) {
@@ -369,8 +373,9 @@ public class Hooks {
 	
 	public static ItemStack getPickBlock(Block block, MovingObjectPosition target, World world, int x, int y, int z) {
 		int meta = world.getBlockMetadata(x, y, z);
-		if(meta < 12)
+		if(meta < 12) {
 			meta &= 3;
+		}
 		return new ItemStack(Item.getItemFromBlock(block), 1, meta);
 	}
 	
@@ -480,18 +485,11 @@ public class Hooks {
 	}
 	
 	public static void loadLvLData(NBTTagCompound nbt) {
-		if(nbt.hasKey("ConqDecay"))
+		if(nbt.hasKey("ConqDecay")) {
 			MeTweaksConfig.conquestDecay = nbt.getFloat("ConqDecay");
-		else
+		} else {
 			MeTweaksConfig.conquestDecay = 3600;
-	}
-	
-	public static boolean isServerRunning() {
-		return MinecraftServer.getServer().isServerRunning();
-	}
-	
-	public static boolean canAlloySmelt(ItemStack stack) {
-		return LOTRMod.isOreNameEqual(stack, "oreIron") || LOTRMod.isOreNameEqual(stack, "oreCopper") || LOTRMod.isOreNameEqual(stack, "oreGold");
+		}
 	}
 	
 	public static GameData temp_gameData;
@@ -507,7 +505,9 @@ public class Hooks {
 	
 	
 	public static void clampSpeed(Entity entity) {
-		if(!entity.worldObj.isRemote) return;
+		if(!entity.worldObj.isRemote) {
+			return;
+		}
 		
 		entity.motionX = MathHelper.clamp_double(entity.motionX, -3.9D, 3.9D);
 		entity.motionZ = MathHelper.clamp_double(entity.motionZ, -3.9D, 3.9D);
@@ -538,7 +538,7 @@ public class Hooks {
 					visibility = 0.1F;
 				}
 
-				maxDistance *= (double) (0.7F * visibility);
+				maxDistance *= 0.7F * visibility;
 			}
 
 
@@ -616,8 +616,9 @@ public class Hooks {
 	}
 	
 	private static void debugDmgValues(ItemStack stack, ItemArmor armor, int newV, int oldV, boolean maxed) {
-		if(armorSlots == null)
-			armorSlots = new String[] {"helmet", "chest", "legs", "boots"}; 
+		if(armorSlots == null) {
+			armorSlots = new String[] {"helmet", "chest", "legs", "boots"};
+		} 
 		
 		@SuppressWarnings("unchecked")
 		List<EntityPlayer> list = MinecraftServer.getServer().getConfigurationManager().playerEntityList;

@@ -8,7 +8,7 @@ import metweaks.MeTweaks;
 import metweaks.MeTweaksConfig;
 
 public class NetworkHandler {
-	public static final SimpleNetworkWrapper networkWrapper = NetworkRegistry.INSTANCE.newSimpleChannel(MeTweaks.MODID+"_");
+	public static final SimpleNetworkWrapper networkWrapper = NetworkRegistry.INSTANCE.newSimpleChannel(MeTweaks.MODID + "_");
 	
 	public static void init() {
 		if(MeTweaksConfig.verticalSlabs) {

@@ -30,7 +30,7 @@ import lotr.common.entity.projectile.LOTREntitySpear;
 import lotr.common.entity.projectile.LOTREntityThrowingAxe;
 import lotr.common.entity.projectile.LOTREntityThrownTermite;
 import lotr.common.inventory.LOTRContainerHiredWarriorInventory;
-import lotr.common.inventory.LOTRSlotHiredReplaceItem;
+import lotr.common.inventory.slot.LOTRSlotHiredReplaceItem;
 import lotr.common.item.LOTRItemBlowgun;
 import lotr.common.item.LOTRItemBow;
 import lotr.common.item.LOTRItemCrossbow;
@@ -40,7 +40,6 @@ import lotr.common.item.LOTRItemSpear;
 import lotr.common.item.LOTRItemThrowingAxe;
 import metweaks.ASMConfig;
 import metweaks.MeTweaks;
-import metweaks.core.HooksAiRanged;
 import metweaks.guards.ExtraHiredData;
 import metweaks.guards.GuardsAdvSettingsConfig;
 import metweaks.guards.NpcReflectionAccess;
@@ -550,7 +549,7 @@ public class CustomRanged {
 				List<EntityAITaskEntry> tasks = ((LOTREntityHorse) npc.ridingEntity).tasks.taskEntries;
 				for(EntityAITaskEntry entry : tasks) {
 					if(entry.action instanceof HorseMoveToRiderTargetAiFix) {
-						((HorseMoveToRiderTargetAiFix) entry.action).moveRangeSq = HooksAiRanged.getMoveRangeSq(npc, range);
+						((HorseMoveToRiderTargetAiFix) entry.action).moveRangeSq = LOTREntityAIRangedAttack.getMoveRangeSq(npc, range);
 						
 						break;
 					}
@@ -793,7 +792,7 @@ public class CustomRanged {
 		int subtract = (int) damage;
 		
 		if(damage < 1F) {
-			if(HooksAiRanged.rand.nextFloat() > damage) {
+			if(LOTREntityAIRangedAttack.rand.nextFloat() > damage) {
 				return true;
 			}
 			subtract = 1;

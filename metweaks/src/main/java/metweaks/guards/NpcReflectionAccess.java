@@ -15,19 +15,11 @@ import lotr.common.entity.npc.easterling.LOTREntityEasterlingFireThrower;
 import lotr.common.entity.npc.gondor.lossarnach.LOTREntityLossarnachAxeman;
 import lotr.common.entity.npc.shire.LOTREntityHobbitBounder;
 import lotr.common.entity.npc.umbar.LOTREntityCorsair;
+import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAITarget;
 import net.minecraft.entity.ai.EntityAITasks.EntityAITaskEntry;
 
 public class NpcReflectionAccess {
-	
-	
-	private static final String raName = "rangedAttackAI";
-	private static final Field elf_rangedAttack = ReflectionHelper.findField(LOTREntityElf.class, raName);
-	
-	private static final Field hillTroll_rangedAttack = ReflectionHelper.findField(LOTREntityMountainTroll.class, raName);
-	private static final Field corsair_rangedAttack = ReflectionHelper.findField(LOTREntityCorsair.class, raName);
-	private static final Field snowTroll_rangedAttack = ReflectionHelper.findField(LOTREntitySnowTroll.class, raName);
-	private static final Field lossarnach_rangedAttack = ReflectionHelper.findField(LOTREntityLossarnachAxeman.class, raName);
 	
 	private static final Field attackRange = ReflectionHelper.findField(LOTREntityAIRangedAttack.class, "attackRange");
 	private static final Field attackRangeSq = ReflectionHelper.findField(LOTREntityAIRangedAttack.class, "attackRangeSq");
@@ -69,7 +61,7 @@ public class NpcReflectionAccess {
 	}
 	
 	public static void setAmmoRange(LOTREntityNPC npc, byte range) {
-		Object ai = getRangedAttack(npc);
+		EntityAIBase ai = getRangedAttack(npc);
 		if(ai != null) {
 			try {
 				attackRange.setFloat(ai, range);
@@ -81,7 +73,7 @@ public class NpcReflectionAccess {
 	}
 	
 	public static byte getAmmoRange(LOTREntityNPC npc) {
-		Object ai = getRangedAttack(npc);
+		EntityAIBase ai = getRangedAttack(npc);
 		if(ai != null) {
 			try {
 				return (byte) attackRange.getFloat(ai);
@@ -92,30 +84,28 @@ public class NpcReflectionAccess {
 		return 0;
 	}
 	
-	// Warning: does not check if instance of LOTREntityAIRangedAttack, trusts the field
-	public static Object getRangedAttack(LOTREntityNPC npc) {
-		Field field = null;
-		Object aiRangedAttack = null;
+	public static EntityAIBase getRangedAttack(LOTREntityNPC npc) {
+		EntityAIBase aiRangedAttack = null;
 		if(npc instanceof LOTREntityRanger) {
 			aiRangedAttack = ((LOTREntityRanger) npc).rangedAttackAI;
 		}
 		else if(npc instanceof LOTREntityElf) {
-			field = elf_rangedAttack;
+			aiRangedAttack = ((LOTREntityElf) npc).rangedAttackAI;
 		}
 		else if(npc instanceof LOTREntityHobbitBounder) {
 			aiRangedAttack = ((LOTREntityHobbitBounder) npc).rangedAttackAI;
 		}
 		else if(npc instanceof LOTREntityMountainTroll) {
-			field = hillTroll_rangedAttack;
+			aiRangedAttack = ((LOTREntityMountainTroll) npc).rangedAttackAI;
 		}
 		else if(npc instanceof LOTREntityCorsair) {
-			field = corsair_rangedAttack;
+			aiRangedAttack = ((LOTREntityCorsair) npc).rangedAttackAI;
 		}
 		else if(npc instanceof LOTREntitySnowTroll) {
-			field = snowTroll_rangedAttack;
+			aiRangedAttack = ((LOTREntitySnowTroll) npc).rangedAttackAI;
 		}
 		else if(npc instanceof LOTREntityLossarnachAxeman) {
-			field = lossarnach_rangedAttack;
+			aiRangedAttack = ((LOTREntityLossarnachAxeman) npc).rangedAttackAI;
 		}
 		else if(npc instanceof LOTREntityEasterlingFireThrower) {
 			aiRangedAttack = ((LOTREntityEasterlingFireThrower) npc).rangedAttackAI;
@@ -131,18 +121,9 @@ public class NpcReflectionAccess {
 		    }
 		}
 		
-		if(field != null) {
-			try {
-				aiRangedAttack = field.get(npc);
-				
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
-			
 			if(!(aiRangedAttack instanceof LOTREntityAIRangedAttack)) {
 				return null;
 			}
-		}
 		
 		return aiRangedAttack;
 	}

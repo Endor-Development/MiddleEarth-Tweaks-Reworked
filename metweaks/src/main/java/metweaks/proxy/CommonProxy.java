@@ -27,15 +27,12 @@ import metweaks.client.gui.unitoverview.LOTRHiredWarriorInvKeep;
 import metweaks.events.ServerEventsFML;
 import metweaks.events.ServerEventsForge;
 import metweaks.features.HireableEnts;
-import metweaks.features.MoreMountedBannerBearers;
-import metweaks.features.MountedBannerBearers;
 import metweaks.features.halftroll.HalfTrollAdditions;
 import metweaks.features.isolated.FastTravelHandler;
 import metweaks.features.isolated.NpcExplosionProtection;
 import metweaks.features.isolated.QuestOfferSync;
 import metweaks.features.isolated.WargSpiderFallDamage;
 import metweaks.network.HiredAdvInfoPacket;
-import metweaks.network.NetworkHandler;
 import metweaks.network.SyncedConfig;
 import metweaks.physics.HandleExplosion;
 import metweaks.physics.PhysicsEntity;
@@ -64,15 +61,10 @@ public class CommonProxy implements IGuiHandler {
 		
 		MeTweaksConfig.init(event.getSuggestedConfigurationFile());
 		
-		NetworkHandler.init();
-		
 		if(ASMConfig.unitOverview) {
 			NetworkRegistry.INSTANCE.registerGuiHandler(MeTweaks.instance, this);
 		}
 		
-		
-		
-			
 		new ServerEventsFML();
 		new ServerEventsForge();
 		
@@ -101,29 +93,15 @@ public class CommonProxy implements IGuiHandler {
 				HalfTrollAdditions.setup();
 			}
 			
-			if(ASMConfig.mountedBannerBearers) {
-				MountedBannerBearers.setup();
-			}
-			
-			if(ASMConfig.moreMountedBannerBearers) {
-				MoreMountedBannerBearers.setup();
-			}
-			
 			if(ASMConfig.hireableEnts) {
 				new HireableEnts();
 			}
 			
 		}
-			
-
 		
 		if(MeTweaksConfig.barkBlocks || MeTweaksConfig.verticalSlabs || MeTweaksConfig.woolSlabs || MeTweaksConfig.woolStairs) {
 			BlocksCore.setupBlocks();
 		}
-		
-		
-		
-		
 		
 		if(ASMConfig.explosionPhysics) {
 			new HandleExplosion(); 
@@ -131,11 +109,7 @@ public class CommonProxy implements IGuiHandler {
 		}
 	}
 	
-	
-	
-	
 	public void init(FMLInitializationEvent event) {
-		
 		
 		if(ASMConfig.disableTinCopperSilverGen && MeTweaks.lotr) {
 			BlocksItemsInit.disableTinCopperSilverGen();

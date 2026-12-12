@@ -1,13 +1,9 @@
 package metweaks.client;
 
-import java.lang.reflect.Field;
-
 import org.lwjgl.opengl.GL11;
 
-import cpw.mods.fml.relauncher.ReflectionHelper;
-import lotr.client.LOTRTickHandlerClient;
-import lotr.client.gui.LOTRGuiMiniquestTracker;
 import lotr.common.LOTRConfig;
+import lotr.core.handler.LOTRTickHandlerClient;
 import metweaks.MeTweaks;
 import metweaks.MeTweaksConfig;
 import net.minecraft.util.MathHelper;
@@ -36,9 +32,6 @@ public class LOTRGuiElements {
 	public static int questTrackerX = 16; // position from Left (or Right if "questTrackerRight" is enabled)
 	public static int questTrackerY = 10; // position from Top
 	
-	private static Field field_barX;
-	private static Field field_barY;
-	
 	public static float writingOuterScale = 1.05F;
 	public static float writingInnerScale = 0.85F;
 	
@@ -59,14 +52,18 @@ public class LOTRGuiElements {
 	
 	public static int getCompassX(int width) {
 		
-		if(compassCenterHorizontal) width /= 2;
+		if(compassCenterHorizontal) {
+			width /= 2;
+		}
 		
 		return getPosition(autoAdjust ? Math.min(compassX, width - compassBufferX) : compassX, 		width, compassRight, compassCenterHorizontal);
 	}
 	
 	public static int getCompassY(int height) {
 		
-		if(compassCenterVertical) height /= 2;
+		if(compassCenterVertical) {
+			height /= 2;
+		}
 		
 		return getPosition(autoAdjust ? Math.min(compassY, height - compassBufferY) : compassY, 	height, compassBottom, compassCenterVertical);
 	}
@@ -74,12 +71,6 @@ public class LOTRGuiElements {
 	public static void loadConfig() {
 		Configuration config = MeTweaksConfig.config;
 		String CATEGORY_HUDELEMENTS = MeTweaksConfig.CATEGORY_HUDELEMENTS;
-		
-		
-		
-		
-		
-		
 		
 		compassX = config.get(CATEGORY_HUDELEMENTS, "Compass X", compassX, "position from Left (or Right if \"Compass Right\" is enabled)").getInt();
 		compassY = config.get(CATEGORY_HUDELEMENTS, "Compass Y", compassY, "position from Top (Or Bottom if \"Compass Bottom\" is enabled)").getInt();
@@ -133,28 +124,15 @@ public class LOTRGuiElements {
         	// right left 45
         	// top 40
         	// bottom 45
-			
-			
-			
 			metweaksMessageOffsetY = MathHelper.clamp_int(metweaksMessageOffsetY, -180, 0);
-			
 			questTrackerX = Math.max(10, questTrackerX);
 			questTrackerY = Math.max(10, questTrackerY);
-			
-			
 		}
 		
 		if(MeTweaks.lotr) {
-			if(field_barX == null) {
-				field_barX = ReflectionHelper.findField(LOTRGuiMiniquestTracker.class, "barX");
-			}
-			if(field_barY == null) {
-				field_barY = ReflectionHelper.findField(LOTRGuiMiniquestTracker.class, "barY");
-			}
-			
 			try {
-				field_barX.set(LOTRTickHandlerClient.miniquestTracker, questTrackerX);
-				field_barY.set(LOTRTickHandlerClient.miniquestTracker, questTrackerY);
+				LOTRTickHandlerClient.miniquestTracker.barX = questTrackerX;
+				LOTRTickHandlerClient.miniquestTracker.barY = questTrackerY;
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
@@ -164,12 +142,5 @@ public class LOTRGuiElements {
 				compassY = Math.max(compassY -= 10, 35);
 			}
 		}
-		
-		
-		
-		
 	}
-	  
-	
-	
 }

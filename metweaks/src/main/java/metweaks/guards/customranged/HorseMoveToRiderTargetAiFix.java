@@ -7,7 +7,6 @@ import lotr.common.entity.ai.LOTREntityAIRangedAttack;
 import lotr.common.entity.animal.LOTREntityHorse;
 import lotr.common.entity.npc.LOTREntityNPC;
 import metweaks.ASMConfig;
-import metweaks.core.HooksAiRanged;
 import metweaks.features.halftroll.LOTREntityHalfTrollThrower;
 import metweaks.guards.NpcReflectionAccess;
 import metweaks.guards.customranged.CustomRanged.Category;
@@ -63,12 +62,15 @@ public class HorseMoveToRiderTargetAiFix extends EntityAIBase {
 		
 		
 		
-		if(!mount.getBelongsToNPC())
-			return false; 
+		if(!mount.getBelongsToNPC()) {
+			return false;
+		} 
 		
 		// do this based on ranged code
 		LOTREntityNPC npc = ((LOTREntityNPC) mount.riddenByEntity);
-		if(isAimingRanged(npc)) return true;
+		if(isAimingRanged(npc)) {
+			return true;
+		}
 		
 		path = mount.getNavigator().getPathToEntityLiving(npc.getAttackTarget());
 		return path != null;
@@ -108,12 +110,14 @@ public class HorseMoveToRiderTargetAiFix extends EntityAIBase {
 	public boolean check() {
 		Entity rider = mount.riddenByEntity;
 		
-		if(rider == null || !(rider instanceof LOTREntityNPC) || !rider.isEntityAlive())
+		if(rider == null || !(rider instanceof LOTREntityNPC) || !rider.isEntityAlive()) {
 			return true;
+		}
 		EntityLivingBase target = ((LOTREntityNPC) rider).getAttackTarget();
 		
-		if (target == null || !target.isEntityAlive())
+		if (target == null || !target.isEntityAlive()) {
 			return true;
+		}
 		return false;
 	}
 	
@@ -132,11 +136,12 @@ public class HorseMoveToRiderTargetAiFix extends EntityAIBase {
 		LOTREntityNPC npc = ((LOTREntityNPC) mount.riddenByEntity);
 		speed = npc.getEntityAttribute(LOTREntityNPC.horseAttackSpeed).getAttributeValue();
 		
-		if(path != null)
+		if(path != null) {
 			mount.getNavigator().setPath(path, speed);
+		}
 		pathTime = 0;
-		moveRangeSq = HooksAiRanged.getMoveRangeSq(mount, NpcReflectionAccess.getAmmoRange(npc));
-		decisionWait = HooksAiRanged.getDecisionWait();
+		moveRangeSq = LOTREntityAIRangedAttack.getMoveRangeSq(mount, NpcReflectionAccess.getAmmoRange(npc));
+		decisionWait = LOTREntityAIRangedAttack.getDecisionWait();
 	}
 	
 	@Override
@@ -160,8 +165,9 @@ public class HorseMoveToRiderTargetAiFix extends EntityAIBase {
 			if(distanceSq <= moveRangeSq && (canSee || decisionWait)) {
 				if(distanceSq < 25.0D) {
 					Vec3 vec = LOTREntityAIRangedAttack.findPositionAwayFrom(rider, target, 8, 16);
-					if (vec != null)
-					mount.getNavigator().tryMoveToXYZ(vec.xCoord, vec.yCoord, vec.zCoord, speed); 
+					if (vec != null) {
+						mount.getNavigator().tryMoveToXYZ(vec.xCoord, vec.yCoord, vec.zCoord, speed);
+					} 
 				
 				}
 				else if(repath >= 20) {

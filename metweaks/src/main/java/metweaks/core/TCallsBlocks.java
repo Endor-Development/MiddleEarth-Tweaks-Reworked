@@ -3,25 +3,20 @@ package metweaks.core;
 import static metweaks.core.ClassTransformer.coreprefix;
 import static metweaks.core.ClassTransformer.log;
 import static metweaks.core.ClassTransformer.obf;
-import static org.objectweb.asm.Opcodes.AALOAD;
 import static org.objectweb.asm.Opcodes.ACC_PUBLIC;
 import static org.objectweb.asm.Opcodes.ALOAD;
 import static org.objectweb.asm.Opcodes.ARETURN;
-import static org.objectweb.asm.Opcodes.ARRAYLENGTH;
 import static org.objectweb.asm.Opcodes.ASTORE;
 import static org.objectweb.asm.Opcodes.BIPUSH;
 import static org.objectweb.asm.Opcodes.DUP;
 import static org.objectweb.asm.Opcodes.FLOAD;
-import static org.objectweb.asm.Opcodes.F_SAME;
 import static org.objectweb.asm.Opcodes.GETFIELD;
 import static org.objectweb.asm.Opcodes.GETSTATIC;
 import static org.objectweb.asm.Opcodes.IADD;
 import static org.objectweb.asm.Opcodes.ICONST_1;
 import static org.objectweb.asm.Opcodes.ICONST_3;
 import static org.objectweb.asm.Opcodes.IFEQ;
-import static org.objectweb.asm.Opcodes.IFNE;
 import static org.objectweb.asm.Opcodes.IF_ACMPNE;
-import static org.objectweb.asm.Opcodes.IF_ICMPLT;
 import static org.objectweb.asm.Opcodes.IF_ICMPNE;
 import static org.objectweb.asm.Opcodes.ILOAD;
 import static org.objectweb.asm.Opcodes.INSTANCEOF;
@@ -39,7 +34,6 @@ import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
-import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.IntInsnNode;
@@ -292,8 +286,9 @@ public class TCallsBlocks {
       					}
       				}
 
-      				if(LOC_end_clone == node)
-      					break;
+      				if(LOC_end_clone == node) {
+						break;
+					}
       			}
       			
       			if(list.size() == 0) {
@@ -354,91 +349,12 @@ public class TCallsBlocks {
 	protected String[] names;
 	
 	public String getBlockName(int meta) {
-		if(meta >= names.length)
+		if(meta >= names.length) {
 			return String.valueOf(meta);
+		}
 		return this.names[meta];
 	}
 	
-	
-	static void transformLOTRFABlockMultiWoodBeam(ClassNode classNode) {
-		
-        
-        /*
-        ILOAD meta
-        ALOAD this
-        GETFIELD metweaks/core/TCallsBlocks.names [Ljava/lang/String;
-        ARRAYLENGTH
-        IF_ICMPLT label
-        
-        ILOAD meta
-        INVOKESTATIC java/lang/String.valueOf(Ljava/lang/Object;)Ljava/lang/String;
-        ARETURN
-        
-        label
-        */
-        
-        
-        for(MethodNode method : classNode.methods) {
-     		if(method.name.equals("getBlockName") && method.desc.equals("(I)Ljava/lang/String;")) {
-     			//method.visitFrame(F_FULL, 0, new Object[] {}, 0, new Object[] {});
-     			
-     			LabelNode label = new LabelNode();
-     	        InsnList list = new InsnList();
-     	        list.add(new VarInsnNode(ILOAD, 1));
-     	        list.add(new VarInsnNode(ALOAD, 0));
-     	        list.add(new FieldInsnNode(GETFIELD, "eoa/lotrfa/common/block/multi/LOTRFABlockMultiWoodBeam", "names", "[Ljava/lang/String;"));
-     	        list.add(new InsnNode(ARRAYLENGTH));
-     	        list.add(new JumpInsnNode(IF_ICMPLT, label));
-     	        
-     	        list.add(new VarInsnNode(ILOAD, 1));
-     	        list.add(new MethodInsnNode(INVOKESTATIC, "java/lang/String", "valueOf", "(I)Ljava/lang/String;", false));
-     	        list.add(new InsnNode(ARETURN));
-     	        
-     	        list.add(new FrameNode(F_SAME, 2, null, 0, null)); // current 2 locals, this and int meta
-     	        list.add(label);
-     	        
-     	        list.add(new VarInsnNode(ALOAD, 0));
-    	        list.add(new FieldInsnNode(GETFIELD, "eoa/lotrfa/common/block/multi/LOTRFABlockMultiWoodBeam", "names", "[Ljava/lang/String;"));
-    	        list.add(new VarInsnNode(ILOAD, 1));
-    	        list.add(new InsnNode(AALOAD));
-    	        list.add(new InsnNode(ARETURN));
-    	        
-    	        
-    	        method.instructions.clear();
-    	        method.localVariables.clear();
-    	        
-     			method.instructions.insert(list);
-     			log.info(coreprefix+": Patched LOTRFABlockMultiWoodBeam.getBlockName()");
-     			return;
-     		}
-        }
-	}
-	
-	static void transformLOTRTileEntityAlloyForgeBase(ClassNode classNode) {
-		for(MethodNode method : classNode.methods) {
-			if(method.name.equals("getSmeltingResult") && method.desc.equals("(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/ItemStack;")) {
-				for(AbstractInsnNode node : method.instructions.toArray()) {
-					// after if(MinecraftServer.getServer() != null)
-					if(node.getOpcode() == IFNE) {
-						AbstractInsnNode prev = node.getPrevious();
-						if(prev.getOpcode() == ILOAD && ((VarInsnNode) prev).var == 2) { // isStoneMaterial
-							JumpInsnNode jump = (JumpInsnNode) node;
-							InsnList list = new InsnList();
-							list.add(new VarInsnNode(ALOAD, 1)); // itemstack
-							list.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(Hooks.class), "canAlloySmelt", "(Lnet/minecraft/item/ItemStack;)Z", false));
-							list.add(new JumpInsnNode(IFNE, jump.label));
-							method.instructions.insert(node, list);
-							log.info(coreprefix+": Patched LOTRTileEntityAlloyForgeBase.getSmeltingResult()");
-							return;
-						}
-					}
-				}
-				
-			}
-		}
-		
-		
-	}
 	
 	static void transformLoader(ClassNode classNode) {
 		for(MethodNode method : classNode.methods) {

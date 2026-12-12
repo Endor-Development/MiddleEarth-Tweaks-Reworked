@@ -17,6 +17,7 @@ import static org.objectweb.asm.Opcodes.ARETURN;
 import static org.objectweb.asm.Opcodes.ASTORE;
 import static org.objectweb.asm.Opcodes.DLOAD;
 import static org.objectweb.asm.Opcodes.FLOAD;
+import static org.objectweb.asm.Opcodes.F_SAME;
 import static org.objectweb.asm.Opcodes.GETFIELD;
 import static org.objectweb.asm.Opcodes.GETSTATIC;
 import static org.objectweb.asm.Opcodes.GOTO;
@@ -39,6 +40,7 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
@@ -55,158 +57,178 @@ import metweaks.farview.METChunkProviderClient;
 public class TCallsProjectile {
 	
 	static void transformLOTREntityProjectileBase(ClassNode classNode) {
-		
-        
-        String nameRead = obf ? "func_70037_a" : "readEntityFromNBT";
-        String nameWrite = obf ? "func_70014_b" : "writeEntityToNBT";
-        
-        String nameUpdate = obf ? "func_70071_h_" : "onUpdate";
-        
-        for(MethodNode method : classNode.methods) {
-        	boolean read = method.name.equals(nameRead);
-			if((read || method.name.equals(nameWrite)) && method.desc.equals("(Lnet/minecraft/nbt/NBTTagCompound;)V")) {
-				InsnList list = new InsnList();
-				if(read) {
-					list.add(new VarInsnNode(ALOAD, 0)); // this
-					list.add(new VarInsnNode(ALOAD, 1)); // nbt
-					list.add(new LdcInsnNode("ticksInGround"));
-					list.add(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/nbt/NBTTagCompound", obf ? "func_74762_e" : "getInteger", "(Ljava/lang/String;)I", false));
-					list.add(new FieldInsnNode(PUTFIELD, "lotr/common/entity/projectile/LOTREntityProjectileBase", "ticksInGround", "I"));
-				}
-				else {
-					list.add(new VarInsnNode(ALOAD, 1)); // nbt
-					list.add(new LdcInsnNode("ticksInGround"));
-					list.add(new VarInsnNode(ALOAD, 0)); // this
-					list.add(new FieldInsnNode(GETFIELD, "lotr/common/entity/projectile/LOTREntityProjectileBase", "ticksInGround", "I"));
-					list.add(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/nbt/NBTTagCompound", obf ? "func_74768_a" : "setInteger", "(Ljava/lang/String;I)V", false));
-				}
-				
-				method.instructions.insert(list);
-				log.info(coreprefix+": Patched LOTREntityProjectileBase."+(read ? "readEntityFromNBT()" : "writeEntityToNBT()"));
-			}
-			else if(method.name.equals(nameUpdate) || method.desc.equals("()V")) {
-				LabelNode label = new LabelNode();
-				LabelNode skipServerOnly = new LabelNode();
-				int localOldBlockHit = method.maxLocals;
-				
-				method.maxLocals++;
-				for(AbstractInsnNode node : method.instructions.toArray()) {
-					if(node.getOpcode() == INVOKEVIRTUAL && ((MethodInsnNode) node).name.equals(obf ? "func_70097_a" : "attackEntityFrom")) {
-						method.instructions.set(node, new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksProjectile.class), "attackEntityFromReplace", "(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/DamageSource;F)Z", false));
-						InsnList list = new InsnList();
-						list.add(new VarInsnNode(ALOAD, 0)); // this
-						list.add(new FieldInsnNode(GETFIELD, "lotr/common/entity/projectile/LOTREntityProjectileBase", obf ? "field_70170_p" : "worldObj", "Lnet/minecraft/world/World;"));
-						list.add(new FieldInsnNode(GETFIELD, "net/minecraft/world/World", obf ? "field_72995_K" : "isRemote", "Z"));
-						list.add(new JumpInsnNode(IFNE, skipServerOnly)); // if not remote
-						log.info(coreprefix+": Patched LOTREntityProjectileBase.onUpdate() #1");
-					}
-					
-					if(!ASMConfig.alwaysAbsorbPiercingProjectiles && node.getOpcode() == ASTORE && ((VarInsnNode) node).var == 6) { // entity list
-						
-						InsnList list = new InsnList();
-						list.add(new VarInsnNode(ALOAD, 4)); // movingObjectPos old from blockhit
-						list.add(new VarInsnNode(ASTORE, localOldBlockHit)); // save temp movingObjectPos
-						list.add(label);
-						method.instructions.insert(node, list);
-						log.info(coreprefix+": Patched LOTREntityProjectileBase.onUpdate() #3");
-						
-					}
-					
-					else if(node.getOpcode() == INVOKEVIRTUAL && ((MethodInsnNode) node).name.equals("onCollideWithTarget")) {
-						LabelNode conditionLabel = new LabelNode();
-						
-						
-						InsnList list = new InsnList();
-						list.add(skipServerOnly);
-						list.add(new VarInsnNode(ALOAD, 0)); // this
-						list.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksProjectile.class), "piercingProjectile", "(Llotr/common/entity/projectile/LOTREntityProjectileBase;)Z", false));
-						//list.add(new FieldInsnNode(GETFIELD, "net/minecraft/entity/Entity", obf ? "field_70128_L" : "isDead", "Z"));
-						list.add(new JumpInsnNode(IFEQ, conditionLabel)); // if not dead
-						list.add(new VarInsnNode(ALOAD, 0)); // this
-				    	//list.add(new VarInsnNode(ALOAD, 0)); // this
-				    	list.add(new VarInsnNode(ALOAD, 9)); // target
-						list.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksProjectile.class), "addToBlackList", "(Llotr/common/entity/projectile/LOTREntityProjectileBase;Lnet/minecraft/entity/Entity;)V", false));
-						if(!ASMConfig.alwaysAbsorbPiercingProjectiles) {
-							//LabelNode labelskip = new LabelNode();
-							//list.add(new JumpInsnNode(IFEQ, labelskip)); // if not absorbPiercingProjectiles
-							list.add(new InsnNode(ACONST_NULL));
-							list.add(new VarInsnNode(ASTORE, 5)); // reset entity to null
-							list.add(new VarInsnNode(ALOAD, localOldBlockHit));
-							list.add(new VarInsnNode(ASTORE, 4)); // reset movingObjectPos to old blockhit
-							list.add(new JumpInsnNode(GOTO, label)); // jump for new processing
-							//list.add(labelskip);
-						}
-						list.add(conditionLabel);
-						method.instructions.insert(node, list);
-						log.info(coreprefix+": Patched LOTREntityProjectileBase.onUpdate() #2");
-					}
-					else if(node.getOpcode() == INVOKEVIRTUAL && ((MethodInsnNode) node).name.equals(obf ? "func_70067_L" : "canBeCollidedWith")) {
-						method.instructions.insertBefore(node, new VarInsnNode(ALOAD, 0)); // this
-						method.instructions.set(node, new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksProjectile.class), "allowProjectileTarget", "(Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/Entity;)Z", false));
-						log.info(coreprefix+": Patched LOTREntityProjectileBase.onUpdate() #4");
-					}
-				}
-				
-				if(!ASMConfig.alwaysAbsorbPiercingProjectiles) {
-					InsnList list = new InsnList();
-					list.add(new VarInsnNode(ALOAD, 0)); // this
-					list.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksProjectile.class), "resetBlacklist", "(Llotr/common/entity/projectile/LOTREntityProjectileBase;)V", false));
-					method.instructions.insertBefore(lastBackwards(method.instructions.getLast(), RETURN), list);
-					log.info(coreprefix+": Patched LOTREntityProjectileBase.onUpdate() #5");
-				}
-			}
-        }
-        
-        
-        
-        MethodNode methodnode = new MethodNode(ACC_PUBLIC, obf ? "func_70056_a" : "setPositionAndRotation2", "(DDDFFI)V", null, null);
-		InsnList list = new InsnList();
-    	list.add(new VarInsnNode(ALOAD, 0)); // this
-    	list.add(new VarInsnNode(DLOAD, 1)); // x
-		list.add(new VarInsnNode(DLOAD, 3)); // y
-		list.add(new VarInsnNode(DLOAD, 5)); // z
-		
-		list.add(new MethodInsnNode(INVOKEVIRTUAL, "lotr/common/entity/projectile/LOTREntityProjectileBase", obf ? "func_70107_b" : "setPosition", "(DDD)V", false));
-		
-		list.add(new VarInsnNode(ALOAD, 0)); // this
-    	list.add(new VarInsnNode(FLOAD, 7)); // yaw
-		list.add(new VarInsnNode(FLOAD, 8)); // pitch
-		
-		list.add(new MethodInsnNode(INVOKEVIRTUAL, "lotr/common/entity/projectile/LOTREntityProjectileBase", obf ? "func_70101_b" : "setRotation", "(FF)V", false));
-		list.add(new InsnNode(RETURN));
-		methodnode.instructions.insert(list);
-		classNode.methods.add(methodnode);
-		log.info(coreprefix+": Added Method setPositionAndRotation2() to LOTREntityProjectileBase");
-        
-		
-		/*
-		
-		1. Prevent projectiles from going deep into surface
-			- server and clientside blockraytracing directly after "skipping"
-			- stop projectile and blacklist currently hit entity. (you can skip onUpdate of other
-			
-		2. continue to fly for allied npc attacking allied npcs (only)
-		
-		3. continue to fly for clientside for weapons that dont die (or in general, stops automatically with death)
-		
-		4. 
+	    
+	    String nameRead   = obf ? "func_70037_a" : "readEntityFromNBT";
+	    String nameWrite  = obf ? "func_70014_b" : "writeEntityToNBT";
+	    String nameUpdate = obf ? "func_70071_h_" : "onUpdate";
+	    
+	    for (MethodNode method : classNode.methods) {
+	        boolean read = method.name.equals(nameRead);
+	        if ((read || method.name.equals(nameWrite))
+	                && method.desc.equals("(Lnet/minecraft/nbt/NBTTagCompound;)V")) {
+	            
+	            InsnList list = new InsnList();
+	            if (read) {
+	                list.add(new VarInsnNode(ALOAD, 0));
+	                list.add(new VarInsnNode(ALOAD, 1));
+	                list.add(new LdcInsnNode("ticksInGround"));
+	                list.add(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/nbt/NBTTagCompound",
+	                        obf ? "func_74762_e" : "getInteger", "(Ljava/lang/String;)I", false));
+	                list.add(new FieldInsnNode(PUTFIELD,
+	                        "lotr/common/entity/projectile/LOTREntityProjectileBase",
+	                        "ticksInGround", "I"));
+	            } else {
+	                list.add(new VarInsnNode(ALOAD, 1));
+	                list.add(new LdcInsnNode("ticksInGround"));
+	                list.add(new VarInsnNode(ALOAD, 0));
+	                list.add(new FieldInsnNode(GETFIELD,
+	                        "lotr/common/entity/projectile/LOTREntityProjectileBase",
+	                        "ticksInGround", "I"));
+	                list.add(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/nbt/NBTTagCompound",
+	                        obf ? "func_74768_a" : "setInteger", "(Ljava/lang/String;I)V", false));
+	            }
+	            method.instructions.insert(list);
+	            log.info(coreprefix + ": Patched LOTREntityProjectileBase."
+	                    + (read ? "readEntityFromNBT()" : "writeEntityToNBT()"));
+	        }
+	        else if (method.name.equals(nameUpdate) && method.desc.equals("()V")) {
+	            
+	            LabelNode label          = new LabelNode();
+	            LabelNode skipServerOnly = new LabelNode();
+	            
+	            int localOldBlockHit = method.maxLocals;
+	            method.maxLocals++;
+	            
+	            int localPierceTarget = method.maxLocals;
+	            method.maxLocals++;
+	            
+	            for (AbstractInsnNode node : method.instructions.toArray()) {
+	                
+	                if (node.getOpcode() == INVOKEVIRTUAL
+	                        && ((MethodInsnNode) node).name.equals(
+	                                obf ? "func_70097_a" : "attackEntityFrom")) {
+	                    method.instructions.set(node, new MethodInsnNode(INVOKESTATIC,
+	                            Type.getInternalName(HooksProjectile.class),
+	                            "attackEntityFromReplace",
+	                            "(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/DamageSource;F)Z",
+	                            false));
+	                    InsnList list = new InsnList();
+	                    list.add(new VarInsnNode(ALOAD, 0));
+	                    list.add(new FieldInsnNode(GETFIELD,
+	                            "lotr/common/entity/projectile/LOTREntityProjectileBase",
+	                            obf ? "field_70170_p" : "worldObj",
+	                            "Lnet/minecraft/world/World;"));
+	                    list.add(new FieldInsnNode(GETFIELD, "net/minecraft/world/World",
+	                            obf ? "field_72995_K" : "isRemote", "Z"));
+	                    list.add(new JumpInsnNode(IFNE, skipServerOnly));
+	                    log.info(coreprefix + ": Patched LOTREntityProjectileBase.onUpdate() #1");
+	                }
+	                
+	                if (!ASMConfig.alwaysAbsorbPiercingProjectiles
+	                        && node.getOpcode() == ASTORE
+	                        && ((VarInsnNode) node).var == 6) {
+	                    InsnList list = new InsnList();
+	                    list.add(new VarInsnNode(ALOAD, 4));
+	                    list.add(new VarInsnNode(ASTORE, localOldBlockHit));
+	                    list.add(label);
+	                    method.instructions.insert(node, list);
+	                    log.info(coreprefix + ": Patched LOTREntityProjectileBase.onUpdate() #3");
+	                }
+	                
+	                else if (node.getOpcode() == INVOKEVIRTUAL
+	                        && ((MethodInsnNode) node).name.equals("onCollideWithTarget")) {
+	                    
+	                    InsnList preCall = new InsnList();
+	                    preCall.add(new VarInsnNode(ASTORE, localPierceTarget));
+	                    preCall.add(new VarInsnNode(ALOAD, localPierceTarget));
+	                    method.instructions.insertBefore(node, preCall);
+	                    
+	                    LabelNode conditionLabel = new LabelNode();
+	                    InsnList list = new InsnList();
+	                    list.add(skipServerOnly);
+	                    list.add(new VarInsnNode(ALOAD, 0));
+	                    list.add(new MethodInsnNode(INVOKESTATIC,
+	                            Type.getInternalName(HooksProjectile.class),
+	                            "piercingProjectile",
+	                            "(Llotr/common/entity/projectile/LOTREntityProjectileBase;)Z",
+	                            false));
+	                    list.add(new JumpInsnNode(IFEQ, conditionLabel));
+	                    list.add(new VarInsnNode(ALOAD, 0));
 
-		if shooter npc allied with attacked npc, continue to fly,
-		- this can be done in the entity raycast processing. 
-		- (needs to deep into surface prevention)
-		- also works on clientside
-		
-		
-		
-		 */
-		
-		
+	                    list.add(new VarInsnNode(ALOAD, localPierceTarget));
+	                    list.add(new MethodInsnNode(INVOKESTATIC,
+	                            Type.getInternalName(HooksProjectile.class),
+	                            "addToBlackList",
+	                            "(Llotr/common/entity/projectile/LOTREntityProjectileBase;"
+	                                    + "Lnet/minecraft/entity/Entity;)V",
+	                            false));
+	                    if (!ASMConfig.alwaysAbsorbPiercingProjectiles) {
+	                        list.add(new InsnNode(ACONST_NULL));
+	                        list.add(new VarInsnNode(ASTORE, 5));
+	                        list.add(new VarInsnNode(ALOAD, localOldBlockHit));
+	                        list.add(new VarInsnNode(ASTORE, 4));
+	                        list.add(new JumpInsnNode(GOTO, label));
+	                    }
+	                    list.add(conditionLabel);
+	                    method.instructions.insert(node, list);
+	                    log.info(coreprefix + ": Patched LOTREntityProjectileBase.onUpdate() #2");
+	                }
+	                
+	                else if (node.getOpcode() == INVOKEVIRTUAL
+	                        && ((MethodInsnNode) node).name.equals(
+	                                obf ? "func_70067_L" : "canBeCollidedWith")) {
+	                    method.instructions.insertBefore(node, new VarInsnNode(ALOAD, 0));
+	                    method.instructions.set(node, new MethodInsnNode(INVOKESTATIC,
+	                            Type.getInternalName(HooksProjectile.class),
+	                            "allowProjectileTarget",
+	                            "(Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/Entity;)Z",
+	                            false));
+	                    log.info(coreprefix + ": Patched LOTREntityProjectileBase.onUpdate() #4");
+	                }
+	            }
+	            
+	            if (!ASMConfig.alwaysAbsorbPiercingProjectiles) {
+	                InsnList list = new InsnList();
+	                list.add(new VarInsnNode(ALOAD, 0));
+	                list.add(new MethodInsnNode(INVOKESTATIC,
+	                        Type.getInternalName(HooksProjectile.class),
+	                        "resetBlacklist",
+	                        "(Llotr/common/entity/projectile/LOTREntityProjectileBase;)V",
+	                        false));
+	                method.instructions.insertBefore(
+	                        lastBackwards(method.instructions.getLast(), RETURN), list);
+	                log.info(coreprefix + ": Patched LOTREntityProjectileBase.onUpdate() #5");
+	            }
+	        }
+	    }
+	    
+	    MethodNode methodnode = new MethodNode(ACC_PUBLIC,
+	            obf ? "func_70056_a" : "setPositionAndRotation2",
+	            "(DDDFFI)V", null, null);
+	    InsnList list = new InsnList();
+	    list.add(new VarInsnNode(ALOAD, 0));
+	    list.add(new VarInsnNode(DLOAD, 1));
+	    list.add(new VarInsnNode(DLOAD, 3));
+	    list.add(new VarInsnNode(DLOAD, 5));
+	    list.add(new MethodInsnNode(INVOKEVIRTUAL,
+	            "lotr/common/entity/projectile/LOTREntityProjectileBase",
+	            obf ? "func_70107_b" : "setPosition", "(DDD)V", false));
+	    list.add(new VarInsnNode(ALOAD, 0));
+	    list.add(new VarInsnNode(FLOAD, 7));
+	    list.add(new VarInsnNode(FLOAD, 8));
+	    list.add(new MethodInsnNode(INVOKEVIRTUAL,
+	            "lotr/common/entity/projectile/LOTREntityProjectileBase",
+	            obf ? "func_70101_b" : "setRotation", "(FF)V", false));
+	    list.add(new InsnNode(RETURN));
+	    methodnode.instructions.insert(list);
+	    classNode.methods.add(methodnode);
+	    log.info(coreprefix + ": Added Method setPositionAndRotation2() to LOTREntityProjectileBase");
 	}
 	
 	static void transformEntityArrow(ClassNode classNode) {
 		String nameUpdate = obf ? "h" : "onUpdate";
 		for(MethodNode method : classNode.methods) {
-			if(method.name.equals(nameUpdate) || method.desc.equals("()V")) {
+			if(method.name.equals(nameUpdate) && method.desc.equals("()V")) {
 				boolean fireRemoval = false;
 				boolean fireInsert = false;
 				
@@ -267,7 +289,7 @@ public class TCallsProjectile {
 			if(method.name.equals(obf ? "a" : "sendLocationToAllClients") && method.desc.equals("(Ljava/util/List;)V")) {
 				int replaces = 0;
 				for(AbstractInsnNode node : method.instructions.toArray()) {
-					if(projectilePatches && projectilePatchesReqClient)
+					if(projectilePatches && projectilePatchesReqClient) {
 						if(node.getOpcode() == INSTANCEOF) {
 							if(((TypeInsnNode) node).desc.equals(obf ? "zc" : "net/minecraft/entity/projectile/EntityArrow")) {
 								method.instructions.set(node, new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksProjectile.class), "sendLocationEarly", "(Lnet/minecraft/entity/Entity;)Z", false));
@@ -275,6 +297,7 @@ public class TCallsProjectile {
 								
 							}
 						}
+					}
 				
 					if(opcode >= ICONST_1) {
 						if(node.getOpcode() == INVOKESTATIC && "abs".equals(((MethodInsnNode) node).name) && node.getNext().getOpcode() == ICONST_4) {
@@ -320,8 +343,9 @@ public class TCallsProjectile {
 					
 				}
 				
-				if(replaces > 0)
+				if(replaces > 0) {
 					log.info(coreprefix+": Replaced "+replaces+" Pos/Rotation Thresholds in EntityTrackerEntry.sendLocationToAllClients()");
+				}
 			}
 		}
 		
@@ -540,29 +564,35 @@ public class TCallsProjectile {
 	}
 	
 	static void transformLOTRItemSpear(ClassNode classNode) {
-		
-		MethodNode methodnode = new MethodNode(ACC_PUBLIC, obf ? "func_77659_a" : "onItemRightClick", "(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;", null, null);
-		InsnList list = new InsnList();
-		list.add(new VarInsnNode(ALOAD, 3)); // player
-		list.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksProjectile.class), "isLockedMode", obf ? "(Lyz;)Z" : "(Lnet/minecraft/entity/player/EntityPlayer;)Z", false));
-		LabelNode label = new LabelNode();
-		list.add(new JumpInsnNode(IFEQ, label));
-		
-		list.add(new VarInsnNode(ALOAD, 1)); // itemstack
-		list.add(new InsnNode(ARETURN));
-		
-		list.add(label);
-		list.add(new VarInsnNode(ALOAD, 0)); // this
-		list.add(new VarInsnNode(ALOAD, 1)); // itemstack
-		list.add(new VarInsnNode(ALOAD, 2)); // world
-		list.add(new VarInsnNode(ALOAD, 3)); // player
-		
-		list.add(new MethodInsnNode(INVOKESPECIAL, "lotr/common/item/LOTRItemSword", obf ? "func_77659_a" : "onItemRightClick", "(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;", false));
-		list.add(new InsnNode(ARETURN));
-		methodnode.instructions.insert(list);
-		classNode.methods.add(methodnode);
-		log.info(coreprefix+": Added Method onItemRightClick() to LOTRItemSpear");
+	    MethodNode methodnode = new MethodNode(ACC_PUBLIC,
+	            obf ? "func_77659_a" : "onItemRightClick",
+	            "(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;",
+	            null, null);
+	    InsnList list = new InsnList();
+	    list.add(new VarInsnNode(ALOAD, 3)); // player
+	    list.add(new MethodInsnNode(INVOKESTATIC, Type.getInternalName(HooksProjectile.class),
+	            "isLockedMode", obf ? "(Lyz;)Z" : "(Lnet/minecraft/entity/player/EntityPlayer;)Z", false));
+	    LabelNode label = new LabelNode();
+	    list.add(new JumpInsnNode(IFEQ, label));
 
+	    list.add(new VarInsnNode(ALOAD, 1)); // itemstack
+	    list.add(new InsnNode(ARETURN));
+
+	    list.add(label);
+	    list.add(new FrameNode(F_SAME, 0, null, 0, null));
+
+	    list.add(new VarInsnNode(ALOAD, 0)); // this
+	    list.add(new VarInsnNode(ALOAD, 1)); // itemstack
+	    list.add(new VarInsnNode(ALOAD, 2)); // world
+	    list.add(new VarInsnNode(ALOAD, 3)); // player
+	    list.add(new MethodInsnNode(INVOKESPECIAL, "lotr/common/item/LOTRItemSword",
+	            obf ? "func_77659_a" : "onItemRightClick",
+	            "(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;",
+	            false));
+	    list.add(new InsnNode(ARETURN));
+	    methodnode.instructions.insert(list);
+	    classNode.methods.add(methodnode);
+	    log.info(coreprefix + ": Added Method onItemRightClick() to LOTRItemSpear");
 	}
 	
 	static void transformLOTRBlockGate(ClassNode classNode) {
